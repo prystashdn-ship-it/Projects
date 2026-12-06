@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Globalization;
 using System.Text;
 
 namespace Coworking
@@ -27,12 +28,58 @@ namespace Coworking
                     case "1":
                         Console.WriteLine("Тема: Коворкінг.");
                         Console.WriteLine("Головна сутність: бронювання місця.");
-                        Console.WriteLine("Поля: номер, назва місця, тип, орендар, дата, кількість годин, ціна за годину, оплата.");
+                        Console.WriteLine("Поля: номер, назва місця, код типу, орендар, дата, кількість годин, ціна за годину, ознака оплати.");
                         Pause();
                         break;
 
                     case "2":
-                        Console.WriteLine("Табулювання вартості оренди поки не зроблено.");
+                        Console.Write("Введіть ціну за одну годину оренди (грн): ");
+                        if (!double.TryParse(Console.ReadLine(), NumberStyles.Float, CultureInfo.CurrentCulture, out double hourlyRate) || hourlyRate <= 0 || double.IsInfinity(hourlyRate) || double.IsNaN(hourlyRate))
+                        {
+                            Console.WriteLine("Ціна має бути додатним числом.");
+                            Pause();
+                            break;
+                        }
+
+                        Console.Write("Початкова тривалість оренди (год): ");
+                        if (!double.TryParse(Console.ReadLine(), NumberStyles.Float, CultureInfo.CurrentCulture, out double from) || from <= 0 || double.IsInfinity(from) || double.IsNaN(from))
+                        {
+                            Console.WriteLine("Початкова тривалість має бути додатним числом.");
+                            Pause();
+                            break;
+                        }
+
+                        Console.Write("Кінцева тривалість оренди (год): ");
+                        if (!double.TryParse(Console.ReadLine(), NumberStyles.Float, CultureInfo.CurrentCulture, out double to) || to <= from || double.IsInfinity(to) || double.IsNaN(to))
+                        {
+                            Console.WriteLine("Кінцева тривалість має бути більшою за початкову.");
+                            Pause();
+                            break;
+                        }
+
+                        Console.Write("Крок (год): ");
+                        if (!double.TryParse(Console.ReadLine(), NumberStyles.Float, CultureInfo.CurrentCulture, out double step) || step <= 0 || double.IsInfinity(step) || double.IsNaN(step))
+                        {
+                            Console.WriteLine("Крок має бути додатним числом.");
+                            Pause();
+                            break;
+                        }
+
+                        double estimatedRows = Math.Floor((to - from) / step + 1e-9) + 1;
+                        if (estimatedRows < 8)
+                        {
+                            Console.WriteLine("Для таблиці потрібно щонайменше 8 рядків. Зменште крок або збільште проміжок.");
+                            Pause();
+                            break;
+                        }
+
+                        Console.WriteLine();
+                        Console.WriteLine("{0,12}{1,18}", "Години", "Вартість, грн");
+                        for (double hours = from; hours <= to + 1e-9; hours += step)
+                        {
+                            double cost = hours * hourlyRate;
+                            Console.WriteLine($"{hours,12:F2}{cost,18:F2}");
+                        }
                         Pause();
                         break;
 
