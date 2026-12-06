@@ -28,7 +28,10 @@ namespace Coworking
                     case "1":
                         Console.WriteLine("Тема: Коворкінг.");
                         Console.WriteLine("Головна сутність: бронювання місця.");
-                        Console.WriteLine("Поля: номер, назва місця, код типу, орендар, дата, кількість годин, ціна за годину, ознака оплати.");
+                        Console.WriteLine("Поля бронювання:");
+                        Console.WriteLine("номер — int; назва місця — string; код типу — int;");
+                        Console.WriteLine("орендар — string; дата — DateTime; кількість годин — int;");
+                        Console.WriteLine("ціна за годину — double; чи сплачено — bool.");
                         Pause();
                         break;
 
@@ -84,7 +87,77 @@ namespace Coworking
                         break;
 
                     case "3":
-                        Console.WriteLine("Таблицю завантаженості поки не зроблено.");
+                        Console.Write("Кількість днів (рядків, від 1 до 20): ");
+                        if (!int.TryParse(Console.ReadLine(), out int rows) || rows < 1 || rows > 20)
+                        {
+                            Console.WriteLine("Кількість днів має бути цілим числом від 1 до 20.");
+                            Pause();
+                            break;
+                        }
+
+                        Console.Write("Кількість типів місць (стовпців, від 1 до 20): ");
+                        if (!int.TryParse(Console.ReadLine(), out int columns) || columns < 1 || columns > 20)
+                        {
+                            Console.WriteLine("Кількість типів має бути цілим числом від 1 до 20.");
+                            Pause();
+                            break;
+                        }
+
+                        int[,] bookedHours = new int[rows, columns];
+                        int[] rowTotals = new int[rows];
+                        int[] columnTotals = new int[columns];
+                        int grandTotal = 0;
+                        bool inputIsValid = true;
+
+                        for (int row = 0; row < rows && inputIsValid; row++)
+                        {
+                            for (int column = 0; column < columns; column++)
+                            {
+                                Console.Write($"День {row + 1}, тип місця {column + 1} — заброньовано годин (0–24): ");
+                                if (!int.TryParse(Console.ReadLine(), out int hours) || hours < 0 || hours > 24)
+                                {
+                                    Console.WriteLine("Кількість годин має бути цілим числом від 0 до 24. Таблицю не побудовано.");
+                                    inputIsValid = false;
+                                    break;
+                                }
+
+                                bookedHours[row, column] = hours;
+                                rowTotals[row] += hours;
+                                columnTotals[column] += hours;
+                                grandTotal += hours;
+                            }
+                        }
+
+                        if (!inputIsValid)
+                        {
+                            Pause();
+                            break;
+                        }
+
+                        Console.WriteLine();
+                        Console.Write("{0,14}", "День / тип");
+                        for (int column = 0; column < columns; column++)
+                        {
+                            Console.Write($"{("Тип " + (column + 1)),10}");
+                        }
+                        Console.WriteLine("{0,12}", "Разом");
+
+                        for (int row = 0; row < rows; row++)
+                        {
+                            Console.Write($"{("День " + (row + 1)),14}");
+                            for (int column = 0; column < columns; column++)
+                            {
+                                Console.Write($"{bookedHours[row, column],10}");
+                            }
+                            Console.WriteLine($"{rowTotals[row],12}");
+                        }
+
+                        Console.Write("{0,14}", "Разом");
+                        for (int column = 0; column < columns; column++)
+                        {
+                            Console.Write($"{columnTotals[column],10}");
+                        }
+                        Console.WriteLine($"{grandTotal,12}");
                         Pause();
                         break;
 
