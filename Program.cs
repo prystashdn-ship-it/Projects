@@ -13,160 +13,29 @@ namespace Coworking
 
             while (running)
             {
-                Console.WriteLine("=== Облік коворкінгу ===");
-                Console.WriteLine("1 — про програму");
-                Console.WriteLine("2 — табулювання вартості оренди");
-                Console.WriteLine("3 — таблиця завантаженості");
-                Console.WriteLine("0 — вихід");
-                Console.Write("Ваш вибір: ");
-
+                ShowMenu();
                 string choice = Console.ReadLine() ?? "";
                 Console.WriteLine();
 
                 switch (choice)
                 {
-                    case "1":
-                        ShowAbout();
-                        Pause();
-                        break;
-
-                    case "2":
-                        ShowCostTable();
-                        Pause();
-                        break;
-
-                    case "3":
-                        Console.Write("Кількість днів (рядків, від 1 до 20): ");
-                        if (!int.TryParse(Console.ReadLine(), out int rows) || rows < 1 || rows > 20)
-                        {
-                            Console.WriteLine("Кількість днів має бути цілим числом від 1 до 20.");
-                            Pause();
-                            break;
-                        }
-
-                        Console.Write("Кількість типів місць (стовпців, від 1 до 20): ");
-                        if (!int.TryParse(Console.ReadLine(), out int columns) || columns < 1 || columns > 20)
-                        {
-                            Console.WriteLine("Кількість типів має бути цілим числом від 1 до 20.");
-                            Pause();
-                            break;
-                        }
-
-                        int[,] bookedHours = new int[rows, columns];
-                        int[] rowTotals = new int[rows];
-                        int[] columnTotals = new int[columns];
-                        int grandTotal = 0;
-                        bool inputIsValid = true;
-
-                        for (int row = 0; row < rows && inputIsValid; row++)
-                        {
-                            for (int column = 0; column < columns; column++)
-                            {
-                                Console.Write($"День {row + 1}, тип місця {column + 1} — заброньовано годин (0–24): ");
-                                if (!int.TryParse(Console.ReadLine(), out int hours) || hours < 0 || hours > 24)
-                                {
-                                    Console.WriteLine("Кількість годин має бути цілим числом від 0 до 24. Таблицю не побудовано.");
-                                    inputIsValid = false;
-                                    break;
-                                }
-
-                                bookedHours[row, column] = hours;
-                                rowTotals[row] += hours;
-                                columnTotals[column] += hours;
-                                grandTotal += hours;
-                            }
-                        }
-
-                        if (!inputIsValid)
-                        {
-                            Pause();
-                            break;
-                        }
-
-                        Console.WriteLine();
-                        Console.Write("{0,14}", "День / тип");
-                        for (int column = 0; column < columns; column++)
-                        {
-                            Console.Write($"{("Тип " + (column + 1)),10}");
-                        }
-                        Console.WriteLine("{0,12}", "Разом");
-
-                        for (int row = 0; row < rows; row++)
-                        {
-                            Console.Write($"{("День " + (row + 1)),14}");
-                            for (int column = 0; column < columns; column++)
-                            {
-                                Console.Write($"{bookedHours[row, column],10}");
-                            }
-                            Console.WriteLine($"{rowTotals[row],12}");
-                        }
-
-                        Console.Write("{0,14}", "Разом");
-                        for (int column = 0; column < columns; column++)
-                        {
-                            Console.Write($"{columnTotals[column],10}");
-                        }
-                        Console.WriteLine($"{grandTotal,12}");
-                        Pause();
-                        break;
-
-                    case "0":
-                        running = false;
-                        Console.WriteLine("До побачення.");
-                        break;
-
-                    default:
-                        Console.WriteLine("Немає такого пункту. Спробуйте ще раз.");
-                        Pause();
-                        break;
+                    case "1": ShowAbout(); Pause(); break;
+                    case "2": ShowCostTable(); Pause(); break;
+                    case "3": ShowOccupancyTable(); Pause(); break;
+                    case "0": running = false; Console.WriteLine("До побачення."); break;
+                    default: Console.WriteLine("Немає такого пункту. Спробуйте ще раз."); Pause(); break;
                 }
             }
         }
 
-        static void ShowCostTable()
+        static void ShowMenu()
         {
-                    Console.Write("Введіть ціну за одну годину оренди (грн): ");
-                    if (!double.TryParse(Console.ReadLine(), NumberStyles.Float, CultureInfo.CurrentCulture, out double hourlyRate) || hourlyRate <= 0 || double.IsInfinity(hourlyRate) || double.IsNaN(hourlyRate))
-                    {
-                        Console.WriteLine("Ціна має бути додатним числом.");
-                        return;
-                    }
-
-                    Console.Write("Початкова тривалість оренди (год): ");
-                    if (!double.TryParse(Console.ReadLine(), NumberStyles.Float, CultureInfo.CurrentCulture, out double from) || from <= 0 || double.IsInfinity(from) || double.IsNaN(from))
-                    {
-                        Console.WriteLine("Початкова тривалість має бути додатним числом.");
-                        return;
-                    }
-
-                    Console.Write("Кінцева тривалість оренди (год): ");
-                    if (!double.TryParse(Console.ReadLine(), NumberStyles.Float, CultureInfo.CurrentCulture, out double to) || to <= from || double.IsInfinity(to) || double.IsNaN(to))
-                    {
-                        Console.WriteLine("Кінцева тривалість має бути більшою за початкову.");
-                        return;
-                    }
-
-                    Console.Write("Крок (год): ");
-                    if (!double.TryParse(Console.ReadLine(), NumberStyles.Float, CultureInfo.CurrentCulture, out double step) || step <= 0 || double.IsInfinity(step) || double.IsNaN(step))
-                    {
-                        Console.WriteLine("Крок має бути додатним числом.");
-                        return;
-                    }
-
-                    double estimatedRows = Math.Floor((to - from) / step + 1e-9) + 1;
-                    if (estimatedRows < 8)
-                    {
-                        Console.WriteLine("Для таблиці потрібно щонайменше 8 рядків. Зменште крок або збільште проміжок.");
-                        return;
-                    }
-
-                    Console.WriteLine();
-                    Console.WriteLine("{0,12}{1,18}", "Години", "Вартість, грн");
-                    for (double hours = from; hours <= to + 1e-9; hours += step)
-                    {
-                        double cost = hours * hourlyRate;
-                        Console.WriteLine($"{hours,12:F2}{cost,18:F2}");
-                    }
+            Console.WriteLine("=== Облік коворкінгу ===");
+            Console.WriteLine("1 — про програму");
+            Console.WriteLine("2 — табулювання вартості оренди");
+            Console.WriteLine("3 — таблиця завантаженості");
+            Console.WriteLine("0 — вихід");
+            Console.Write("Ваш вибір: ");
         }
 
         static void ShowAbout()
@@ -177,6 +46,132 @@ namespace Coworking
             Console.WriteLine("номер — int; назва місця — string; код типу — int;");
             Console.WriteLine("орендар — string; дата — DateTime; кількість годин — int;");
             Console.WriteLine("ціна за годину — double; чи сплачено — bool.");
+        }
+
+        
+        static double CalculateCost(double hours, double hourlyRate)
+        {
+            return hours * hourlyRate;
+        }
+
+        
+        static void PrintDurationTable(double start, double end, double step)
+        {
+            Console.WriteLine("\nТривалість оренди:");
+            Console.WriteLine("{0,12}", "Години");
+            for (double hours = start; hours <= end + 1e-9; hours += step)
+            {
+                Console.WriteLine($"{hours,12:F2}");
+            }
+        }
+
+        static void ShowCostTable()
+        {
+            double hourlyRate = ReadDouble("Введіть ціну за одну годину оренди (грн): ", 0.01, 1000000);
+            double from = ReadDouble("Початкова тривалість оренди (год): ", 0.01, 9999.99);
+            double to = ReadDouble("Кінцева тривалість оренди (год): ", from + 0.01, 10000);
+            double step = ReadDouble("Крок (год): ", 0.01, 10000);
+
+            double estimatedRows = Math.Floor((to - from) / step + 1e-9) + 1;
+            if (estimatedRows < 8 || estimatedRows > 1000)
+            {
+                Console.WriteLine("Для таблиці потрібно від 8 до 1000 рядків. Змініть межі або крок.");
+                return;
+            }
+
+            PrintDurationTable(from, to, step);
+            Console.WriteLine("\nВартість оренди:");
+            Console.WriteLine("{0,12}{1,18}", "Години", "Вартість, грн");
+            for (double hours = from; hours <= to + 1e-9; hours += step)
+            {
+                double cost = CalculateCost(hours, hourlyRate);
+                Console.WriteLine($"{hours,12:F2}{cost,18:F2}");
+            }
+        }
+
+        static void ShowOccupancyTable()
+        {
+            int rows = ReadInt("Кількість днів (рядків, від 1 до 20): ", 1, 20);
+            int columns = ReadInt("Кількість типів місць (стовпців, від 1 до 20): ", 1, 20);
+
+            int[,] bookedHours = new int[rows, columns];
+            int[] rowTotals = new int[rows];
+            int[] columnTotals = new int[columns];
+            int grandTotal = 0;
+
+            for (int row = 0; row < rows; row++)
+            {
+                for (int column = 0; column < columns; column++)
+                {
+                    int hours = ReadInt($"День {row + 1}, тип місця {column + 1} — заброньовано годин (0–24): ", 0, 24);
+                    bookedHours[row, column] = hours;
+                    rowTotals[row] += hours;
+                    columnTotals[column] += hours;
+                    grandTotal += hours;
+                }
+            }
+
+            Console.WriteLine();
+            Console.Write("{0,14}", "День / тип");
+            for (int column = 0; column < columns; column++)
+                Console.Write($"{("Тип " + (column + 1)),10}");
+            Console.WriteLine("{0,12}", "Разом");
+
+            for (int row = 0; row < rows; row++)
+            {
+                Console.Write($"{("День " + (row + 1)),14}");
+                for (int column = 0; column < columns; column++)
+                    Console.Write($"{bookedHours[row, column],10}");
+                Console.WriteLine($"{rowTotals[row],12}");
+            }
+
+            Console.Write("{0,14}", "Разом");
+            for (int column = 0; column < columns; column++)
+                Console.Write($"{columnTotals[column],10}");
+            Console.WriteLine($"{grandTotal,12}");
+        }
+
+        
+        static double ReadDouble(string prompt, double min, double max)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string input = Console.ReadLine() ?? "";
+                if (!double.TryParse(input, NumberStyles.Float, CultureInfo.CurrentCulture, out double value)
+                    || double.IsNaN(value) || double.IsInfinity(value))
+                {
+                    Console.WriteLine("Помилка: введіть коректне число.");
+                    continue;
+                }
+                if (value < min || value > max)
+                {
+                    Console.WriteLine($"Помилка: число має бути в межах від {min} до {max}.");
+                    continue;
+                }
+                return value;
+            }
+        }
+
+        
+        static int ReadInt(string prompt, int min, int max)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string input = Console.ReadLine() ?? "";
+                if (!int.TryParse(input, out int value))
+                {
+                    Console.WriteLine("Помилка: введіть ціле число.");
+                    continue;
+                }
+                if (value < min || value > max)
+                {
+                    Console.WriteLine($"Помилка: число має бути в межах від {min} до {max}.");
+                    continue;
+                }
+                return value;
+            }
         }
 
         static void Pause()
