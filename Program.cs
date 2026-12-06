@@ -26,12 +26,7 @@ namespace Coworking
                 switch (choice)
                 {
                     case "1":
-                        Console.WriteLine("Тема: Коворкінг.");
-                        Console.WriteLine("Головна сутність: бронювання місця.");
-                        Console.WriteLine("Поля бронювання:");
-                        Console.WriteLine("номер — int; назва місця — string; код типу — int;");
-                        Console.WriteLine("орендар — string; дата — DateTime; кількість годин — int;");
-                        Console.WriteLine("ціна за годину — double; чи сплачено — bool.");
+                        ShowAbout();
                         Pause();
                         break;
 
@@ -172,6 +167,16 @@ namespace Coworking
                         break;
                 }
             }
+        }
+
+        static void ShowAbout()
+        {
+            Console.WriteLine("Тема: Коворкінг.");
+            Console.WriteLine("Головна сутність: бронювання місця.");
+            Console.WriteLine("Поля бронювання:");
+            Console.WriteLine("номер — int; назва місця — string; код типу — int;");
+            Console.WriteLine("орендар — string; дата — DateTime; кількість годин — int;");
+            Console.WriteLine("ціна за годину — double; чи сплачено — bool.");
         }
 
         static void Pause()
