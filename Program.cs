@@ -31,6 +31,15 @@ namespace Coworking
                         Pause();
                         break;
                     case "5": ShowValues(hourlyRates, ratesCount); Pause(); break;
+                    case "6":
+                        FindMaximum(hourlyRates, ratesCount, out double maximum, out int maximumIndex);
+                        if (maximumIndex == -1)
+                            Console.WriteLine("Масив порожній — найбільшого значення немає.");
+                        else
+                            Console.WriteLine($"Найбільша ставка: {maximum:F2} грн; її номер: {maximumIndex + 1}.");
+                        Pause();
+                        break;
+                    case "7": ShowPassingDemo(); Pause(); break;
                     case "0": running = false; Console.WriteLine("До побачення."); break;
                     default: Console.WriteLine("Немає такого пункту. Спробуйте ще раз."); Pause(); break;
                 }
@@ -61,11 +70,49 @@ namespace Coworking
                 Console.WriteLine($"{i + 1,-8}{values[i],12:F2}");
         }
 
+        static void FindMaximum(double[] values, int count, out double maximum, out int index)
+        {
+            maximum = 0;
+            index = -1;
+            if (count <= 0) return;
+
+            maximum = values[0];
+            index = 0;
+            for (int i = 1; i < count; i++)
+            {
+                if (values[i] > maximum)
+                {
+                    maximum = values[i];
+                    index = i;
+                }
+            }
+        }
 
 
 
+        static void ChangeIntegerWithoutRef(int value)
+        {
+            value += 100;
+            Console.WriteLine($"Усередині методу int дорівнює {value}.");
+        }
 
+        static void ChangeArrayElement(double[] values)
+        {
+            if (values.Length > 0) values[0] += 100;
+        }
 
+        static void ShowPassingDemo()
+        {
+            int price = 50;
+            Console.WriteLine($"До виклику методу int: {price}");
+            ChangeIntegerWithoutRef(price);
+            Console.WriteLine($"Після виклику методу int: {price} — значення не змінилося.");
+
+            double[] demoPrices = { 50, 70, 90 };
+            Console.WriteLine($"До зміни масиву: {demoPrices[0]:F2}");
+            ChangeArrayElement(demoPrices);
+            Console.WriteLine($"Після зміни масиву: {demoPrices[0]:F2} — елемент змінився.");
+        }
 
         static void ShowMenu()
         {
@@ -75,6 +122,8 @@ namespace Coworking
             Console.WriteLine("3 — таблиця завантаженості");
             Console.WriteLine("4 — додати погодинну ставку");
             Console.WriteLine("5 — показати всі ставки");
+            Console.WriteLine("6 — знайти найбільшу ставку");
+            Console.WriteLine("7 — дослід передавання за значенням і посиланням");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
