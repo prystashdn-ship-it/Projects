@@ -40,6 +40,28 @@ namespace Coworking
                         Pause();
                         break;
                     case "7": ShowPassingDemo(); Pause(); break;
+                    case "8":
+                        ShowValues(hourlyRates, ratesCount);
+                        if (ratesCount > 0)
+                        {
+                            int numberToRemove = ReadInt("Введіть номер ставки для видалення: ", 1, ratesCount);
+                            RemoveAt(hourlyRates, ref ratesCount, numberToRemove - 1);
+                        }
+                        else Console.WriteLine("Немає значень для видалення.");
+                        Pause();
+                        break;
+                    case "9":
+                        CalculateStatistics(hourlyRates, ratesCount, out double sum, out double average);
+                        if (ratesCount == 0)
+                            Console.WriteLine("Масив порожній — статистику обчислити неможливо.");
+                        else
+                        {
+                            Console.WriteLine($"Кількість ставок: {ratesCount}");
+                            Console.WriteLine($"Сума: {sum:F2} грн");
+                            Console.WriteLine($"Середнє значення: {average:F2} грн");
+                        }
+                        Pause();
+                        break;
                     case "0": running = false; Console.WriteLine("До побачення."); break;
                     default: Console.WriteLine("Немає такого пункту. Спробуйте ще раз."); Pause(); break;
                 }
@@ -88,7 +110,24 @@ namespace Coworking
             }
         }
 
+        static void CalculateStatistics(double[] values, int count, out double sum, out double average)
+        {
+            sum = 0;
+            for (int i = 0; i < count; i++) sum += values[i];
+            average = count > 0 ? sum / count : 0;
+        }
 
+        static void RemoveAt(double[] values, ref int count, int index)
+        {
+            if (index < 0 || index >= count)
+            {
+                Console.WriteLine("Неправильний номер. Масив не змінено.");
+                return;
+            }
+            for (int i = index; i < count - 1; i++) values[i] = values[i + 1];
+            count--;
+            Console.WriteLine("Ставку видалено.");
+        }
 
         static void ChangeIntegerWithoutRef(int value)
         {
@@ -124,6 +163,8 @@ namespace Coworking
             Console.WriteLine("5 — показати всі ставки");
             Console.WriteLine("6 — знайти найбільшу ставку");
             Console.WriteLine("7 — дослід передавання за значенням і посиланням");
+            Console.WriteLine("8 — видалити ставку за номером");
+            Console.WriteLine("9 — статистика ставок");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
