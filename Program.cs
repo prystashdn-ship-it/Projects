@@ -9,6 +9,9 @@ namespace Coworking
         static void Main()
         {
             Console.OutputEncoding = Encoding.UTF8;
+            const int Capacity = 100;
+            double[] hourlyRates = new double[Capacity];
+            int ratesCount = 0;
             bool running = true;
 
             while (running)
@@ -22,11 +25,47 @@ namespace Coworking
                     case "1": ShowAbout(); Pause(); break;
                     case "2": ShowCostTable(); Pause(); break;
                     case "3": ShowOccupancyTable(); Pause(); break;
+                    case "4":
+                        double newRate = ReadDouble("Введіть погодинну ставку (грн): ", 0, 1000000);
+                        AddValue(hourlyRates, ref ratesCount, newRate, Capacity);
+                        Pause();
+                        break;
+                    case "5": ShowValues(hourlyRates, ratesCount); Pause(); break;
                     case "0": running = false; Console.WriteLine("До побачення."); break;
                     default: Console.WriteLine("Немає такого пункту. Спробуйте ще раз."); Pause(); break;
                 }
             }
         }
+
+        static void AddValue(double[] values, ref int count, double newValue, int capacity)
+        {
+            if (count >= capacity)
+            {
+                Console.WriteLine("Сховище заповнене. Додати значення неможливо.");
+                return;
+            }
+            values[count] = newValue;
+            count++;
+            Console.WriteLine("Погодинну ставку додано.");
+        }
+
+        static void ShowValues(double[] values, int count)
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Масив поки порожній.");
+                return;
+            }
+            Console.WriteLine("№        Погодинна ставка, грн");
+            for (int i = 0; i < count; i++)
+                Console.WriteLine($"{i + 1,-8}{values[i],12:F2}");
+        }
+
+
+
+
+
+
 
         static void ShowMenu()
         {
@@ -34,6 +73,8 @@ namespace Coworking
             Console.WriteLine("1 — про програму");
             Console.WriteLine("2 — табулювання вартості оренди");
             Console.WriteLine("3 — таблиця завантаженості");
+            Console.WriteLine("4 — додати погодинну ставку");
+            Console.WriteLine("5 — показати всі ставки");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
