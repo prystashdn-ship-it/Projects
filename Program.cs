@@ -322,5 +322,45 @@ namespace Coworking
             Console.ReadKey(true);
             Console.Clear();
         }
+        static string ReadText(string prompt)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string input = (Console.ReadLine() ?? "").Trim();
+                if (input.Length > 0)
+                    return input;
+
+                Console.WriteLine("Помилка: поле не може бути порожнім.");
+            }
+        }
+
+        static DateTime ReadDate(string prompt)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string input = (Console.ReadLine() ?? "").Trim();
+                if (DateTime.TryParseExact(input, "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date))
+                    return date;
+
+                Console.WriteLine("Помилка: введіть дату у форматі дд.мм.рррр.");
+            }
+        }
+
+        static bool ReadBool(string prompt)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string answer = (Console.ReadLine() ?? "").Trim().ToLower();
+                if (answer == "так" || answer == "т")
+                    return true;
+                if (answer == "ні" || answer == "н")
+                    return false;
+
+                Console.WriteLine("Помилка: введіть «так» або «ні».");
+            }
+        }
     }
 }
