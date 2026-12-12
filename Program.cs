@@ -74,6 +74,7 @@ namespace Coworking
                         Pause();
                         break;
                     case "10": AddBooking(); Pause(); break;
+                    case "11": SearchBookingByText(); Pause(); break;
                     case "0": running = false; Console.WriteLine("До побачення."); break;
                     default: Console.WriteLine("Немає такого пункту. Спробуйте ще раз."); Pause(); break;
                 }
@@ -178,6 +179,7 @@ namespace Coworking
             Console.WriteLine("8 — видалити ставку за номером");
             Console.WriteLine("9 — статистика ставок");
             Console.WriteLine("10 — Бронювання місця");
+            Console.WriteLine("11 — пошук бронювань за текстом");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -353,6 +355,45 @@ namespace Coworking
             nextId++;
 
             Console.WriteLine($"Додано бронювання №{bookingIds[count - 1]}.");
+        }
+        static int FindBookingIndexById(int[] ids, int itemCount, int id)
+        {
+            for (int i = 0; i < itemCount; i++)
+            {
+                if (ids[i] == id)
+                    return i;
+            }
+            return -1;
+        }
+
+        static void SearchBookingByText()
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Сховище порожнє.");
+                return;
+            }
+
+            string query = ReadText("Введіть частину назви місця або орендаря: ");
+            int found = 0;
+
+            for (int i = 0; i < count; i++)
+            {
+                if (workspaceNames[i].Contains(query) || tenants[i].Contains(query))
+                {
+                    if (found == 0)
+                        Console.WriteLine($"{"№",4}{"Місце",-20}{"Тип",5}{"Орендар",-20}{"Дата",12}{"Год",5}{"Ціна",10}{"Оплата",8}");
+
+                    string paidText = isPaidFlags[i] ? "так" : "ні";
+                    Console.WriteLine($"{bookingIds[i],4}{workspaceNames[i],-20}{typeCodes[i],5}{tenants[i],-20}{bookingDates[i],12:dd.MM.yyyy}{hoursCounts[i],5}{hourlyRates[i],10:F2}{paidText,8}");
+                    found++;
+                }
+            }
+
+            if (found == 0)
+                Console.WriteLine("Збігів не знайдено.");
+            else
+                Console.WriteLine($"\nЗнайдено записів: {found}.");
         }
         static string ReadText(string prompt)
         {
