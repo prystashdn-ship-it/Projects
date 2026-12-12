@@ -75,6 +75,7 @@ namespace Coworking
                         break;
                     case "10": AddBooking(); Pause(); break;
                     case "11": SearchBookingByText(); Pause(); break;
+                    case "12": SearchBookingByRange(); Pause(); break;
                     case "0": running = false; Console.WriteLine("До побачення."); break;
                     default: Console.WriteLine("Немає такого пункту. Спробуйте ще раз."); Pause(); break;
                 }
@@ -180,6 +181,7 @@ namespace Coworking
             Console.WriteLine("9 — статистика ставок");
             Console.WriteLine("10 — Бронювання місця");
             Console.WriteLine("11 — пошук бронювань за текстом");
+            Console.WriteLine("12 — пошук бронювань за ціною");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -392,6 +394,42 @@ namespace Coworking
 
             if (found == 0)
                 Console.WriteLine("Збігів не знайдено.");
+            else
+                Console.WriteLine($"\nЗнайдено записів: {found}.");
+        }
+        static void SearchBookingByRange()
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Сховище порожнє.");
+                return;
+            }
+
+            double minRate = ReadDouble("Мінімальна ціна за годину (грн): ", 0, 1000000);
+            double maxRate = ReadDouble("Максимальна ціна за годину (грн): ", 0, 1000000);
+
+            if (minRate > maxRate)
+            {
+                Console.WriteLine("Помилка: нижня межа не може бути більшою за верхню.");
+                return;
+            }
+
+            int found = 0;
+            for (int i = 0; i < count; i++)
+            {
+                if (hourlyRates[i] >= minRate && hourlyRates[i] <= maxRate)
+                {
+                    if (found == 0)
+                        Console.WriteLine($"{"№",4}{"Місце",-20}{"Тип",5}{"Орендар",-20}{"Дата",12}{"Год",5}{"Ціна",10}{"Оплата",8}");
+
+                    string paidText = isPaidFlags[i] ? "так" : "ні";
+                    Console.WriteLine($"{bookingIds[i],4}{workspaceNames[i],-20}{typeCodes[i],5}{tenants[i],-20}{bookingDates[i],12:dd.MM.yyyy}{hoursCounts[i],5}{hourlyRates[i],10:F2}{paidText,8}");
+                    found++;
+                }
+            }
+
+            if (found == 0)
+                Console.WriteLine("Записів у вказаному діапазоні не знайдено.");
             else
                 Console.WriteLine($"\nЗнайдено записів: {found}.");
         }
