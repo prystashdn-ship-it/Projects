@@ -76,6 +76,7 @@ namespace Coworking
                     case "10": AddBooking(); Pause(); break;
                     case "11": SearchBookingByText(); Pause(); break;
                     case "12": SearchBookingByRange(); Pause(); break;
+                    case "13": UpdateBooking(); Pause(); break;
                     case "0": running = false; Console.WriteLine("До побачення."); break;
                     default: Console.WriteLine("Немає такого пункту. Спробуйте ще раз."); Pause(); break;
                 }
@@ -182,6 +183,7 @@ namespace Coworking
             Console.WriteLine("10 — Бронювання місця");
             Console.WriteLine("11 — пошук бронювань за текстом");
             Console.WriteLine("12 — пошук бронювань за ціною");
+            Console.WriteLine("13 — змінити бронювання");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -432,6 +434,89 @@ namespace Coworking
                 Console.WriteLine("Записів у вказаному діапазоні не знайдено.");
             else
                 Console.WriteLine($"\nЗнайдено записів: {found}.");
+        }
+        static void UpdateBooking()
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Сховище порожнє.");
+                return;
+            }
+
+            int id = ReadInt("Введіть номер бронювання для зміни: ", 1, int.MaxValue);
+            int index = FindBookingIndexById(bookingIds, count, id);
+            if (index == -1)
+            {
+                Console.WriteLine($"Бронювання №{id} не знайдено.");
+                return;
+            }
+
+            Console.Write($"Назва місця [{workspaceNames[index]}]: ");
+            string nameInput = (Console.ReadLine() ?? "").Trim();
+            if (nameInput.Length > 0)
+                workspaceNames[index] = nameInput;
+
+            Console.Write($"Код типу [{typeCodes[index]}] (1–10): ");
+            string typeInput = (Console.ReadLine() ?? "").Trim();
+            if (typeInput.Length > 0)
+            {
+                if (int.TryParse(typeInput, out int newType) && newType >= 1 && newType <= 10)
+                    typeCodes[index] = newType;
+                else
+                    Console.WriteLine("Некоректний код типу — поле залишено без змін.");
+            }
+
+            Console.Write($"Орендар [{tenants[index]}]: ");
+            string tenantInput = (Console.ReadLine() ?? "").Trim();
+            if (tenantInput.Length > 0)
+                tenants[index] = tenantInput;
+
+            Console.Write($"Дата [{bookingDates[index]:dd.MM.yyyy}] (дд.мм.рррр): ");
+            string dateInput = (Console.ReadLine() ?? "").Trim();
+            if (dateInput.Length > 0)
+            {
+                if (DateTime.TryParseExact(dateInput, "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime newDate))
+                    bookingDates[index] = newDate;
+                else
+                    Console.WriteLine("Некоректна дата — поле залишено без змін.");
+            }
+
+            Console.Write($"Кількість годин [{hoursCounts[index]}] (1–24): ");
+            string hoursInput = (Console.ReadLine() ?? "").Trim();
+            if (hoursInput.Length > 0)
+            {
+                if (int.TryParse(hoursInput, out int newHours) && newHours >= 1 && newHours <= 24)
+                    hoursCounts[index] = newHours;
+                else
+                    Console.WriteLine("Некоректна кількість годин — поле залишено без змін.");
+            }
+
+            Console.Write($"Ціна за годину [{hourlyRates[index]:F2}]: ");
+            string rateInput = (Console.ReadLine() ?? "").Trim();
+            if (rateInput.Length > 0)
+            {
+                if (double.TryParse(rateInput, NumberStyles.Float, CultureInfo.CurrentCulture, out double newRate)
+                    && !double.IsNaN(newRate) && !double.IsInfinity(newRate)
+                    && newRate >= 0 && newRate <= 1000000)
+                    hourlyRates[index] = newRate;
+                else
+                    Console.WriteLine("Некоректна ціна — поле залишено без змін.");
+            }
+
+            string currentPaid = isPaidFlags[index] ? "так" : "ні";
+            Console.Write($"Чи сплачено [{currentPaid}] (так/ні): ");
+            string paidInput = (Console.ReadLine() ?? "").Trim().ToLower();
+            if (paidInput.Length > 0)
+            {
+                if (paidInput == "так" || paidInput == "т")
+                    isPaidFlags[index] = true;
+                else if (paidInput == "ні" || paidInput == "н")
+                    isPaidFlags[index] = false;
+                else
+                    Console.WriteLine("Некоректне значення — поле залишено без змін.");
+            }
+
+            Console.WriteLine($"Бронювання №{id} оновлено.");
         }
         static string ReadText(string prompt)
         {
