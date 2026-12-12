@@ -6,6 +6,17 @@ namespace Coworking
 {
     internal class Program
     {
+        const int Capacity = 100;
+        static int[] bookingIds = new int[Capacity];
+        static string[] workspaceNames = new string[Capacity];
+        static int[] typeCodes = new int[Capacity];
+        static string[] tenants = new string[Capacity];
+        static DateTime[] bookingDates = new DateTime[Capacity];
+        static int[] hoursCounts = new int[Capacity];
+        static double[] hourlyRates = new double[Capacity];
+        static bool[] isPaidFlags = new bool[Capacity];
+        static int count = 0;
+        static int nextId = 1;
         static void Main()
         {
             Console.OutputEncoding = Encoding.UTF8;
