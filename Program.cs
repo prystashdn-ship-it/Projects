@@ -73,6 +73,7 @@ namespace Coworking
                         }
                         Pause();
                         break;
+                    case "10": AddBooking(); Pause(); break;
                     case "0": running = false; Console.WriteLine("До побачення."); break;
                     default: Console.WriteLine("Немає такого пункту. Спробуйте ще раз."); Pause(); break;
                 }
@@ -176,6 +177,7 @@ namespace Coworking
             Console.WriteLine("7 — дослід передавання за значенням і посиланням");
             Console.WriteLine("8 — видалити ставку за номером");
             Console.WriteLine("9 — статистика ставок");
+            Console.WriteLine("10 — Бронювання місця");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -321,6 +323,36 @@ namespace Coworking
             Console.WriteLine("\nНатисніть будь-яку клавішу...");
             Console.ReadKey(true);
             Console.Clear();
+        }
+        static void AddBooking()
+        {
+            if (count >= Capacity)
+            {
+                Console.WriteLine("Сховище заповнене. Додати бронювання неможливо.");
+                return;
+            }
+
+            string workspaceName = ReadText("Назва місця: ");
+            int typeCode = ReadInt("Код типу (1–10): ", 1, 10);
+            string tenant = ReadText("Орендар: ");
+            DateTime bookingDate = ReadDate("Дата (дд.мм.рррр): ");
+            int hours = ReadInt("Кількість годин (1–24): ", 1, 24);
+            double rate = ReadDouble("Ціна за годину (грн): ", 0, 1000000);
+            bool isPaid = ReadBool("Чи сплачено (так/ні): ");
+
+            bookingIds[count] = nextId;
+            workspaceNames[count] = workspaceName;
+            typeCodes[count] = typeCode;
+            tenants[count] = tenant;
+            bookingDates[count] = bookingDate;
+            hoursCounts[count] = hours;
+            hourlyRates[count] = rate;
+            isPaidFlags[count] = isPaid;
+
+            count++;
+            nextId++;
+
+            Console.WriteLine($"Додано бронювання №{bookingIds[count - 1]}.");
         }
         static string ReadText(string prompt)
         {
