@@ -78,6 +78,217 @@ namespace Coworking
             }
         }
 
+        static void SaveCategories()
+        {
+            string path = PathTo("categories.txt");
+            string[] lines = new string[catCount];
+            for (int i = 0; i < catCount; i++)
+            {
+                lines[i] = catIds[i] + ";"
+                    + catNames[i] + ";"
+                    + catActive[i].ToString(CultureInfo.InvariantCulture);
+            }
+
+            try
+            {
+                File.WriteAllLines(path, lines, Encoding.UTF8);
+                Console.WriteLine($"Збережено категорій: {catCount}.");
+            }
+            catch (IOException ex)
+            {
+                Console.WriteLine($"Не вдалося зберегти категорії: {ex.Message}");
+            }
+        }
+
+        static void LoadCategories()
+        {
+            string path = PathTo("categories.txt");
+            if (!File.Exists(path))
+            {
+                Console.WriteLine("Файл довідника категорій не знайдено, починаємо з порожнього довідника.");
+                catCount = 0;
+                nextCatId = 1;
+                return;
+            }
+
+            string[] lines;
+            try
+            {
+                lines = File.ReadAllLines(path, Encoding.UTF8);
+            }
+            catch (IOException ex)
+            {
+                Console.WriteLine($"Не вдалося прочитати файл категорій: {ex.Message}");
+                return;
+            }
+
+            catCount = 0;
+            int maxId = 0;
+
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (lines[i].Trim().Length == 0)
+                    continue;
+                if (catCount >= CatCapacity)
+                    break;
+
+                string[] parts = lines[i].Split(';');
+                if (parts.Length != 3)
+                    continue;
+
+                if (!int.TryParse(parts[0], out int id) || id <= 0)
+                    continue;
+
+                string name = Normalize(parts[1]);
+                if (name.Length == 0 || name.Length > 50 || !IsValidTextField(name, 2))
+                    continue;
+
+                bool duplicate = false;
+                for (int j = 0; j < catCount; j++)
+                {
+                    if (string.Equals(catNames[j], name, StringComparison.OrdinalIgnoreCase))
+                    {
+                        duplicate = true;
+                        break;
+                    }
+                }
+                if (duplicate)
+                    continue;
+
+                if (!bool.TryParse(parts[2], out bool active))
+                    continue;
+
+                catIds[catCount] = id;
+                catNames[catCount] = name;
+                catActive[catCount] = active;
+
+                if (id > maxId)
+                    maxId = id;
+
+                catCount++;
+            }
+
+            nextCatId = maxId + 1;
+            Console.WriteLine($"Завантажено категорій: {catCount}.");
+        }
+
+        static void SaveUsers()
+        {
+            string path = PathTo("users.txt");
+            string[] lines = new string[userCount];
+            for (int i = 0; i < userCount; i++)
+            {
+                lines[i] = userIds[i] + ";"
+                    + userLogins[i] + ";"
+                    + passwordHashes[i] + ";"
+                    + userFullNames[i] + ";"
+                    + userRoles[i] + ";"
+                    + userActive[i].ToString(CultureInfo.InvariantCulture);
+            }
+
+            try
+            {
+                File.WriteAllLines(path, lines, Encoding.UTF8);
+                Console.WriteLine($"Збережено користувачів: {userCount}.");
+            }
+            catch (IOException ex)
+            {
+                Console.WriteLine($"Не вдалося зберегти користувачів: {ex.Message}");
+            }
+        }
+
+        static void LoadUsers()
+        {
+            string path = PathTo("users.txt");
+            if (!File.Exists(path))
+            {
+                Console.WriteLine("Файл користувачів не знайдено, створюємо адміністратора за замовчуванням.");
+                userCount = 0;
+                nextUserId = 1;
+                EnsureDefaultAdmin();
+                return;
+            }
+
+            string[] lines;
+            try
+            {
+                lines = File.ReadAllLines(path, Encoding.UTF8);
+            }
+            catch (IOException ex)
+            {
+                Console.WriteLine($"Не вдалося прочитати файл користувачів: {ex.Message}");
+                EnsureDefaultAdmin();
+                return;
+            }
+
+            userCount = 0;
+            int maxId = 0;
+
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (lines[i].Trim().Length == 0)
+                    continue;
+                if (userCount >= UserCapacity)
+                    break;
+
+                string[] parts = lines[i].Split(';');
+                if (parts.Length != 6)
+                    continue;
+
+                if (!int.TryParse(parts[0], out int id) || id <= 0)
+                    continue;
+
+                string login = Normalize(parts[1]);
+                if (login.Length < 3 || login.Length > 20 || login.Contains(" "))
+                    continue;
+
+                bool loginExists = false;
+                for (int j = 0; j < userCount; j++)
+                {
+                    if (string.Equals(userLogins[j], login, StringComparison.OrdinalIgnoreCase))
+                    {
+                        loginExists = true;
+                        break;
+                    }
+                }
+                if (loginExists)
+                    continue;
+
+                if (!int.TryParse(parts[2], out int hash))
+                    continue;
+
+                string fullName = Normalize(parts[3]);
+                if (fullName.Length < 2 || fullName.Length > 40 || !IsValidTextField(fullName, 2))
+                    continue;
+
+                string role = Normalize(parts[4]);
+                if (role != "адміністратор" && role != "користувач")
+                    continue;
+
+                if (!bool.TryParse(parts[5], out bool active))
+                    continue;
+
+                userIds[userCount] = id;
+                userLogins[userCount] = login;
+                passwordHashes[userCount] = hash;
+                userFullNames[userCount] = fullName;
+                userRoles[userCount] = role;
+                userActive[userCount] = active;
+
+                if (id > maxId)
+                    maxId = id;
+
+                userCount++;
+            }
+
+            nextUserId = maxId + 1;
+            if (userCount == 0)
+            {
+                EnsureDefaultAdmin();
+            }
+            Console.WriteLine($"Завантажено користувачів: {userCount}.");
+        }
+
         static string PathTo(string fileName)
         {
             return Path.Combine(AppContext.BaseDirectory, fileName);
