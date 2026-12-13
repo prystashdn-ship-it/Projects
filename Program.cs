@@ -34,13 +34,19 @@ namespace Coworking
         static bool[] userActive = new bool[UserCapacity];
         static int userCount = 0;
         static int nextUserId = 1;
+        static bool hasUnsavedChanges = false;
 
         static int currentUserIndex = -1;
 
         static void Main()
         {
+            static void Main()
+        {
             Console.OutputEncoding = Encoding.UTF8;
-            EnsureDefaultAdmin();
+            PrintDataPaths();
+            LoadAllData();
+            Console.WriteLine();
+
             bool programRunning = true;
 
             while (programRunning)
@@ -64,8 +70,8 @@ namespace Coworking
                         case "4": UpdateBooking(); Pause(); break;
                         case "5": DeleteBooking(); Pause(); break;
                         case "6": ShowSummaryTable(); Pause(); break;
-                        case "7": Console.WriteLine("Поки не зроблено."); Pause(); break;
-                        case "8": Console.WriteLine("Поки не зроблено."); Pause(); break;
+                        case "7": SaveAllData(); Pause(); break;
+                        case "8": LoadAllData(); Pause(); break;
                         case "9": Console.WriteLine("Поки не зроблено."); Pause(); break;
                         case "10": ManageCategories(); Pause(); break;
                         case "11": ChangePassword(); Pause(); break;
@@ -75,6 +81,35 @@ namespace Coworking
                         default: Console.WriteLine("Немає такого пункту."); Pause(); break;
                     }
                 }
+            }
+
+            ConfirmExitIfUnsaved();
+        }
+
+        static void SaveAllData()
+        {
+            SaveCategories();
+            SaveBookings();
+            SaveUsers();
+            hasUnsavedChanges = false;
+        }
+
+        static void LoadAllData()
+        {
+            LoadCategories();
+            LoadBookings();
+            LoadUsers();
+            hasUnsavedChanges = false;
+        }
+
+        static void ConfirmExitIfUnsaved()
+        {
+            if (!hasUnsavedChanges)
+                return;
+
+            if (ReadBool("Є незбережені зміни. Зберегти перед виходом (так/ні): "))
+            {
+                SaveAllData();
             }
         }
 
@@ -539,6 +574,7 @@ namespace Coworking
             userCount++;
 
             Console.WriteLine($"Користувача «{login}» зареєстровано з роллю «користувач».");
+            hasUnsavedChanges = true;
             return true;
         }
 
@@ -594,6 +630,7 @@ namespace Coworking
 
             passwordHashes[currentUserIndex] = PasswordHash(newPass1);
             Console.WriteLine("Пароль успішно змінено.");
+            hasUnsavedChanges = true;
         }
 
         static void EnsureDefaultAdmin()
@@ -837,6 +874,7 @@ namespace Coworking
             nextId++;
 
             Console.WriteLine($"Додано бронювання №{bookingIds[count - 1]}.");
+            hasUnsavedChanges = true;
         }
 
         static int FindBookingIndexById(int[] ids, int itemCount, int id)
@@ -1049,6 +1087,7 @@ namespace Coworking
             }
 
             Console.WriteLine($"Бронювання №{id} оновлено.");
+            hasUnsavedChanges = true;
         }
 
         static void DeleteBooking()
@@ -1087,6 +1126,7 @@ namespace Coworking
 
             count--;
             Console.WriteLine($"Бронювання №{id} видалено.");
+            hasUnsavedChanges = true;
         }
 
         static void ManageCategories()
@@ -1155,6 +1195,7 @@ namespace Coworking
             nextCatId++;
 
             Console.WriteLine($"Додано категорію №{catIds[catCount - 1]}.");
+            hasUnsavedChanges = true;
         }
 
         static void ShowCategories()
@@ -1193,6 +1234,7 @@ namespace Coworking
             catActive[index] = !catActive[index];
             string state = catActive[index] ? "активовано" : "вимкнено";
             Console.WriteLine($"Категорію «{catNames[index]}» {state}.");
+            hasUnsavedChanges = true;
         }
 
         static int[,] BuildSummaryGrid(bool sumHours)
@@ -1345,4 +1387,5 @@ namespace Coworking
             Console.Clear();
         }
     }
+}
 }
