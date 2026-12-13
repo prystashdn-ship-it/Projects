@@ -25,6 +25,18 @@ namespace Coworking
         static int catCount = 0;
         static int nextCatId = 1;
 
+        const int UserCapacity = 50;
+        static int[] userIds = new int[UserCapacity];
+        static string[] userLogins = new string[UserCapacity];
+        static int[] passwordHashes = new int[UserCapacity];
+        static string[] userFullNames = new string[UserCapacity];
+        static string[] userRoles = new string[UserCapacity];
+        static bool[] userActive = new bool[UserCapacity];
+        static int userCount = 0;
+        static int nextUserId = 1;
+
+        static int currentUserIndex = -1;
+
         static void Main()
         {
             Console.OutputEncoding = Encoding.UTF8;
@@ -69,6 +81,95 @@ namespace Coworking
             Console.WriteLine("10 — довідник типів місць");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
+        }
+
+        static void EnsureDefaultAdmin()
+        {
+            if (userCount > 0) return;
+            userIds[userCount] = nextUserId++;
+            userLogins[userCount] = "admin";
+            passwordHashes[userCount] = PasswordHash("admin123");
+            userFullNames[userCount] = "Адміністратор Системи";
+            userRoles[userCount] = "адміністратор";
+            userActive[userCount] = true;
+            userCount++;
+        }
+
+        static int PasswordHash(string password)
+        {
+            int hash = 7;
+            for (int i = 0; i < password.Length; i++)
+            {
+                hash = hash * 31 + (int)password[i];
+            }
+            return hash;
+        }
+
+        static string ReadPassword(string prompt)
+        {
+            Console.Write(prompt);
+            string password = "";
+            while (true)
+            {
+                ConsoleKeyInfo key = Console.ReadKey(true);
+                if (key.Key == ConsoleKey.Enter)
+                {
+                    Console.WriteLine();
+                    return password;
+                }
+                if (key.Key == ConsoleKey.Backspace)
+                {
+                    if (password.Length > 0)
+                    {
+                        password = password.Substring(0, password.Length - 1);
+                        Console.Write("\b \b");
+                    }
+                    continue;
+                }
+                if (!char.IsControl(key.KeyChar))
+                {
+                    password += key.KeyChar;
+                    Console.Write("*");
+                }
+            }
+        }
+
+        static void ShowCharEncodingResearch()
+        {
+            Console.Write("Введіть рядок для дослідження: ");
+            string text = Console.ReadLine() ?? "";
+            if (text.Length == 0)
+            {
+                Console.WriteLine("Рядок порожній.");
+                return;
+            }
+
+            Console.WriteLine($"\n{Fit("Символ", 10)} {"Код",10} {"Байт (UTF-8)",14}");
+            int i = 0;
+            while (i < text.Length)
+            {
+                if (i + 1 < text.Length && char.IsSurrogatePair(text[i], text[i + 1]))
+                {
+                    int codePoint = char.ConvertToUtf32(text[i], text[i + 1]);
+                    string pair = text.Substring(i, 2);
+                    int bytesCount = Encoding.UTF8.GetByteCount(pair);
+                    Console.WriteLine($"{Fit(pair, 10)} {codePoint,10} {bytesCount,14}");
+                    i += 2;
+                }
+                else
+                {
+                    char c = text[i];
+                    int code = (int)c;
+                    int bytesCount = Encoding.UTF8.GetByteCount(c.ToString());
+                    string displayChar = char.IsWhiteSpace(c) ? $"[{c}]" : c.ToString();
+                    Console.WriteLine($"{Fit(displayChar, 10)} {code,10} {bytesCount,14}");
+                    i++;
+                }
+            }
+
+            int totalBytes = Encoding.UTF8.GetByteCount(text);
+            Console.WriteLine($"\nСимволів (Length): {text.Length}");
+            Console.WriteLine($"Байтів у UTF-8: {totalBytes}");
         }
 
         static bool MatchesQuery(string fieldValue, string query, bool startsWithOnly)
