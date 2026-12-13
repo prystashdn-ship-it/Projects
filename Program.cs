@@ -71,6 +71,14 @@ namespace Coworking
             Console.Write("Ваш вибір: ");
         }
 
+        static bool MatchesQuery(string fieldValue, string query, bool startsWithOnly)
+        {
+            if (startsWithOnly)
+                return fieldValue.StartsWith(query, StringComparison.OrdinalIgnoreCase);
+
+            return fieldValue.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
         static string Fit(string value, int width)
         {
             if (value == null) value = "";
@@ -243,26 +251,48 @@ namespace Coworking
 
         static void SearchBookingByText()
         {
-            string query = ReadText("Введіть частину назви місця або орендаря: ");
-            int found = 0;
+            Console.Write("Введіть пошуковий запит: ");
+            string query = Normalize(Console.ReadLine());
+            if (query.Length == 0)
+            {
+                Console.WriteLine("Порожній запит: пошук не виконано.");
+                return;
+            }
 
+            Console.WriteLine("1 — шукати будь-де в рядку");
+            Console.WriteLine("2 — шукати лише з початку значення");
+            int matchMode = ReadInt("Оберіть режим збігу: ", 1, 2);
+            bool startsWithOnly = matchMode == 2;
+
+            int found = 0;
             for (int i = 0; i < count; i++)
             {
-                if (workspaceNames[i].Contains(query) || tenants[i].Contains(query))
+                string typeLabel = CategoryName(typeCodes[i]);
+                bool matchWorkspace = MatchesQuery(workspaceNames[i], query, startsWithOnly);
+                bool matchTenant = MatchesQuery(tenants[i], query, startsWithOnly);
+                bool matchType = MatchesQuery(typeLabel, query, startsWithOnly);
+
+                if (matchWorkspace || matchTenant || matchType)
                 {
-                   if (found == 0)
-                        Console.WriteLine($"{"№",4} {Fit("Місце", 20)} {Fit("Тип", 16)} {Fit("Орендар", 20)} {"Дата",10} {"Год",4} {"Ціна",9} {"Оплата",6}");
+                    if (found == 0)
+                        Console.WriteLine($"{"№",4} {Fit("Місце", 18)} {Fit("Тип", 14)} {Fit("Орендар", 18)} {"Дата",10} {"Год",4} {"Ціна",8} {"Оплата",6} {Fit("Збіг у полі", 22)}");
+
+                    string matchedFields = "";
+                    if (matchWorkspace) matchedFields += "назва місця";
+                    if (matchTenant) matchedFields += (matchedFields.Length > 0 ? ", " : "") + "орендар";
+                    if (matchType) matchedFields += (matchedFields.Length > 0 ? ", " : "") + "тип";
 
                     string paidText = isPaidFlags[i] ? "так" : "ні";
-                    string typeLabel = CategoryName(typeCodes[i]);
-                    Console.WriteLine($"{bookingIds[i],4} {Fit(workspaceNames[i], 20)} {Fit(typeLabel, 16)} {Fit(tenants[i], 20)} {bookingDates[i],10:dd.MM.yyyy} {hoursCounts[i],4} {hourlyRates[i],9:F2} {paidText,6}");
+                    Console.WriteLine($"{bookingIds[i],4} {Fit(workspaceNames[i], 18)} {Fit(typeLabel, 14)} {Fit(tenants[i], 18)} {bookingDates[i],10:dd.MM.yyyy} {hoursCounts[i],4} {hourlyRates[i],8:F2} {paidText,6} {Fit(matchedFields, 22)}");
+                    found++;
                 }
             }
 
             if (found == 0)
-                Console.WriteLine("Збігів не знайдено.");
+                Console.WriteLine($"За запитом «{query}» збігів не знайдено.");
             else
                 Console.WriteLine($"\nЗнайдено записів: {found}.");
+        
         }
 
         static void SearchBookingByRange()
