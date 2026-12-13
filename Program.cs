@@ -24,319 +24,92 @@ namespace Coworking
         static bool[] catActive = new bool[CatCapacity];
         static int catCount = 0;
         static int nextCatId = 1;
+
         static void Main()
         {
             Console.OutputEncoding = Encoding.UTF8;
-            const int Capacity = 100;
-            double[] hourlyRates = new double[Capacity];
-            int ratesCount = 0;
             bool running = true;
 
             while (running)
             {
                 ShowMenu();
-                string choice = Console.ReadLine() ?? "";
+                string choice = (Console.ReadLine() ?? "").Trim();
                 Console.WriteLine();
 
                 switch (choice)
                 {
-                    case "1": ShowAbout(); Pause(); break;
-                    case "2": ShowCostTable(); Pause(); break;
-                    case "3": ShowOccupancyTable(); Pause(); break;
-                    case "4":
-                        double newRate = ReadDouble("Введіть погодинну ставку (грн): ", 0, 1000000);
-                        AddValue(hourlyRates, ref ratesCount, newRate, Capacity);
-                        Pause();
-                        break;
-                    case "5": ShowValues(hourlyRates, ratesCount); Pause(); break;
-                    case "6":
-                        FindMaximum(hourlyRates, ratesCount, out double maximum, out int maximumIndex);
-                        if (maximumIndex == -1)
-                            Console.WriteLine("Масив порожній — найбільшого значення немає.");
-                        else
-                            Console.WriteLine($"Найбільша ставка: {maximum:F2} грн; її номер: {maximumIndex + 1}.");
-                        Pause();
-                        break;
-                    case "7": ShowPassingDemo(); Pause(); break;
-                    case "8":
-                        ShowValues(hourlyRates, ratesCount);
-                        if (ratesCount > 0)
-                        {
-                            int numberToRemove = ReadInt("Введіть номер ставки для видалення: ", 1, ratesCount);
-                            RemoveAt(hourlyRates, ref ratesCount, numberToRemove - 1);
-                        }
-                        else Console.WriteLine("Немає значень для видалення.");
-                        Pause();
-                        break;
-                    case "9":
-                        CalculateStatistics(hourlyRates, ratesCount, out double sum, out double average);
-                        if (ratesCount == 0)
-                            Console.WriteLine("Масив порожній — статистику обчислити неможливо.");
-                        else
-                        {
-                            Console.WriteLine($"Кількість ставок: {ratesCount}");
-                            Console.WriteLine($"Сума: {sum:F2} грн");
-                            Console.WriteLine($"Середнє значення: {average:F2} грн");
-                        }
-                        Pause();
-                        break;
-                    case "10": AddBooking(); Pause(); break;
-                    case "11": SearchBookingByText(); Pause(); break;
-                    case "12": SearchBookingByRange(); Pause(); break;
-                    case "13": UpdateBooking(); Pause(); break;
-                    case "0": running = false; Console.WriteLine("До побачення."); break;
-                    default: Console.WriteLine("Немає такого пункту. Спробуйте ще раз."); Pause(); break;
+                    case "1": ShowAllBookings(); Pause(); break;
+                    case "2": AddBooking(); Pause(); break;
+                    case "3": SearchBooking(); Pause(); break;
+                    case "4": UpdateBooking(); Pause(); break;
+                    case "5": DeleteBooking(); Pause(); break;
+                    case "6": ShowSummaryTable(); Pause(); break;
+                    case "7": Console.WriteLine("Поки не зроблено."); Pause(); break;
+                    case "8": Console.WriteLine("Поки не зроблено."); Pause(); break;
+                    case "9": Console.WriteLine("Поки не зроблено."); Pause(); break;
+                    case "10": ManageCategories(); Pause(); break;
+                    case "0": running = false; break;
+                    default: Console.WriteLine("Немає такого пункту."); Pause(); break;
                 }
             }
-        }
-
-        static void AddValue(double[] values, ref int count, double newValue, int capacity)
-        {
-            if (count >= capacity)
-            {
-                Console.WriteLine("Сховище заповнене. Додати значення неможливо.");
-                return;
-            }
-            values[count] = newValue;
-            count++;
-            Console.WriteLine("Погодинну ставку додано.");
-        }
-
-        static void ShowValues(double[] values, int count)
-        {
-            if (count == 0)
-            {
-                Console.WriteLine("Масив поки порожній.");
-                return;
-            }
-            Console.WriteLine("№        Погодинна ставка, грн");
-            for (int i = 0; i < count; i++)
-                Console.WriteLine($"{i + 1,-8}{values[i],12:F2}");
-        }
-
-        static void FindMaximum(double[] values, int count, out double maximum, out int index)
-        {
-            maximum = 0;
-            index = -1;
-            if (count <= 0) return;
-
-            maximum = values[0];
-            index = 0;
-            for (int i = 1; i < count; i++)
-            {
-                if (values[i] > maximum)
-                {
-                    maximum = values[i];
-                    index = i;
-                }
-            }
-        }
-
-        static void CalculateStatistics(double[] values, int count, out double sum, out double average)
-        {
-            sum = 0;
-            for (int i = 0; i < count; i++) sum += values[i];
-            average = count > 0 ? sum / count : 0;
-        }
-
-        static void RemoveAt(double[] values, ref int count, int index)
-        {
-            if (index < 0 || index >= count)
-            {
-                Console.WriteLine("Неправильний номер. Масив не змінено.");
-                return;
-            }
-            for (int i = index; i < count - 1; i++) values[i] = values[i + 1];
-            count--;
-            Console.WriteLine("Ставку видалено.");
-        }
-
-        static void ChangeIntegerWithoutRef(int value)
-        {
-            value += 100;
-            Console.WriteLine($"Усередині методу int дорівнює {value}.");
-        }
-
-        static void ChangeArrayElement(double[] values)
-        {
-            if (values.Length > 0) values[0] += 100;
-        }
-
-        static void ShowPassingDemo()
-        {
-            int price = 50;
-            Console.WriteLine($"До виклику методу int: {price}");
-            ChangeIntegerWithoutRef(price);
-            Console.WriteLine($"Після виклику методу int: {price} — значення не змінилося.");
-
-            double[] demoPrices = { 50, 70, 90 };
-            Console.WriteLine($"До зміни масиву: {demoPrices[0]:F2}");
-            ChangeArrayElement(demoPrices);
-            Console.WriteLine($"Після зміни масиву: {demoPrices[0]:F2} — елемент змінився.");
         }
 
         static void ShowMenu()
         {
             Console.WriteLine("=== Облік коворкінгу ===");
-            Console.WriteLine("1 — про програму");
-            Console.WriteLine("2 — табулювання вартості оренди");
-            Console.WriteLine("3 — таблиця завантаженості");
-            Console.WriteLine("4 — додати погодинну ставку");
-            Console.WriteLine("5 — показати всі ставки");
-            Console.WriteLine("6 — знайти найбільшу ставку");
-            Console.WriteLine("7 — дослід передавання за значенням і посиланням");
-            Console.WriteLine("8 — видалити ставку за номером");
-            Console.WriteLine("9 — статистика ставок");
-            Console.WriteLine("10 — Бронювання місця");
-            Console.WriteLine("11 — пошук бронювань за текстом");
-            Console.WriteLine("12 — пошук бронювань за ціною");
-            Console.WriteLine("13 — змінити бронювання");
+            Console.WriteLine("1 — показати всі бронювання");
+            Console.WriteLine("2 — додати бронювання");
+            Console.WriteLine("3 — знайти бронювання");
+            Console.WriteLine("4 — змінити бронювання");
+            Console.WriteLine("5 — видалити бронювання");
+            Console.WriteLine("6 — зведена таблиця");
+            Console.WriteLine("7 — зберегти у файл");
+            Console.WriteLine("8 — завантажити з файлу");
+            Console.WriteLine("9 — експорт у CSV");
+            Console.WriteLine("10 — довідник типів місць");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
 
-        static void ShowAbout()
+        static void ShowAllBookings()
         {
-            Console.WriteLine("Тема: Коворкінг.");
-            Console.WriteLine("Головна сутність: бронювання місця.");
-            Console.WriteLine("Поля бронювання:");
-            Console.WriteLine("номер — int; назва місця — string; код типу — int;");
-            Console.WriteLine("орендар — string; дата — DateTime; кількість годин — int;");
-            Console.WriteLine("ціна за годину — double; чи сплачено — bool.");
-        }
-
-        
-        static double CalculateCost(double hours, double hourlyRate)
-        {
-            return hours * hourlyRate;
-        }
-
-        
-        static void PrintDurationTable(double start, double end, double step)
-        {
-            Console.WriteLine("\nТривалість оренди:");
-            Console.WriteLine("{0,12}", "Години");
-            for (double hours = start; hours <= end + 1e-9; hours += step)
+            if (count == 0)
             {
-                Console.WriteLine($"{hours,12:F2}");
-            }
-        }
-
-        static void ShowCostTable()
-        {
-            double hourlyRate = ReadDouble("Введіть ціну за одну годину оренди (грн): ", 0.01, 1000000);
-            double from = ReadDouble("Початкова тривалість оренди (год): ", 0.01, 9999.99);
-            double to = ReadDouble("Кінцева тривалість оренди (год): ", from + 0.01, 10000);
-            double step = ReadDouble("Крок (год): ", 0.01, 10000);
-
-            double estimatedRows = Math.Floor((to - from) / step + 1e-9) + 1;
-            if (estimatedRows < 8 || estimatedRows > 1000)
-            {
-                Console.WriteLine("Для таблиці потрібно від 8 до 1000 рядків. Змініть межі або крок.");
+                Console.WriteLine("Сховище порожнє.");
                 return;
             }
 
-            PrintDurationTable(from, to, step);
-            Console.WriteLine("\nВартість оренди:");
-            Console.WriteLine("{0,12}{1,18}", "Години", "Вартість, грн");
-            for (double hours = from; hours <= to + 1e-9; hours += step)
+            Console.WriteLine($"{"№",4}{"Місце",-20}{"Тип",-16}{"Орендар",-20}{"Дата",12}{"Год",5}{"Ціна",10}{"Оплата",8}");
+            for (int i = 0; i < count; i++)
             {
-                double cost = CalculateCost(hours, hourlyRate);
-                Console.WriteLine($"{hours,12:F2}{cost,18:F2}");
+                string paidText = isPaidFlags[i] ? "так" : "ні";
+                string typeLabel = CategoryName(typeCodes[i]);
+                Console.WriteLine($"{bookingIds[i],4}{workspaceNames[i],-20}{typeLabel,-16}{tenants[i],-20}{bookingDates[i],12:dd.MM.yyyy}{hoursCounts[i],5}{hourlyRates[i],10:F2}{paidText,8}");
             }
+            Console.WriteLine($"\nУсього записів: {count}.");
         }
 
-        static void ShowOccupancyTable()
+        static int ReadActiveCategoryCode(string prompt)
         {
-            int rows = ReadInt("Кількість днів (рядків, від 1 до 20): ", 1, 20);
-            int columns = ReadInt("Кількість типів місць (стовпців, від 1 до 20): ", 1, 20);
-
-            int[,] bookedHours = new int[rows, columns];
-            int[] rowTotals = new int[rows];
-            int[] columnTotals = new int[columns];
-            int grandTotal = 0;
-
-            for (int row = 0; row < rows; row++)
-            {
-                for (int column = 0; column < columns; column++)
-                {
-                    int hours = ReadInt($"День {row + 1}, тип місця {column + 1} — заброньовано годин (0–24): ", 0, 24);
-                    bookedHours[row, column] = hours;
-                    rowTotals[row] += hours;
-                    columnTotals[column] += hours;
-                    grandTotal += hours;
-                }
-            }
-
-            Console.WriteLine();
-            Console.Write("{0,14}", "День / тип");
-            for (int column = 0; column < columns; column++)
-                Console.Write($"{("Тип " + (column + 1)),10}");
-            Console.WriteLine("{0,12}", "Разом");
-
-            for (int row = 0; row < rows; row++)
-            {
-                Console.Write($"{("День " + (row + 1)),14}");
-                for (int column = 0; column < columns; column++)
-                    Console.Write($"{bookedHours[row, column],10}");
-                Console.WriteLine($"{rowTotals[row],12}");
-            }
-
-            Console.Write("{0,14}", "Разом");
-            for (int column = 0; column < columns; column++)
-                Console.Write($"{columnTotals[column],10}");
-            Console.WriteLine($"{grandTotal,12}");
-        }
-
-        
-        static double ReadDouble(string prompt, double min, double max)
-        {
+            ShowCategories();
             while (true)
             {
-                Console.Write(prompt);
-                string input = Console.ReadLine() ?? "";
-                if (!double.TryParse(input, NumberStyles.Float, CultureInfo.CurrentCulture, out double value)
-                    || double.IsNaN(value) || double.IsInfinity(value))
+                int code = ReadInt(prompt, 1, int.MaxValue);
+                int idx = FindCategoryIndexById(code);
+                if (idx == -1)
                 {
-                    Console.WriteLine("Помилка: введіть коректне число.");
+                    Console.WriteLine("Помилка: категорії з таким кодом не існує.");
                     continue;
                 }
-                if (value < min || value > max)
+                if (!catActive[idx])
                 {
-                    Console.WriteLine($"Помилка: число має бути в межах від {min} до {max}.");
+                    Console.WriteLine("Помилка: ця категорія вимкнена.");
                     continue;
                 }
-                return value;
+                return code;
             }
         }
 
-        
-        static int ReadInt(string prompt, int min, int max)
-        {
-            while (true)
-            {
-                Console.Write(prompt);
-                string input = Console.ReadLine() ?? "";
-                if (!int.TryParse(input, out int value))
-                {
-                    Console.WriteLine("Помилка: введіть ціле число.");
-                    continue;
-                }
-                if (value < min || value > max)
-                {
-                    Console.WriteLine($"Помилка: число має бути в межах від {min} до {max}.");
-                    continue;
-                }
-                return value;
-            }
-        }
-
-        static void Pause()
-        {
-            Console.WriteLine("\nНатисніть будь-яку клавішу...");
-            Console.ReadKey(true);
-            Console.Clear();
-        }
         static void AddBooking()
         {
             if (count >= Capacity)
@@ -345,8 +118,14 @@ namespace Coworking
                 return;
             }
 
+            if (catCount == 0)
+            {
+                Console.WriteLine("Довідник типів місць порожній. Спочатку додайте тип місця.");
+                return;
+            }
+
             string workspaceName = ReadText("Назва місця: ");
-            int typeCode = ReadInt("Код типу (1–10): ", 1, 10);
+            int typeCode = ReadActiveCategoryCode("Код типу з довідника: ");
             string tenant = ReadText("Орендар: ");
             DateTime bookingDate = ReadDate("Дата (дд.мм.рррр): ");
             int hours = ReadInt("Кількість годин (1–24): ", 1, 24);
@@ -367,6 +146,7 @@ namespace Coworking
 
             Console.WriteLine($"Додано бронювання №{bookingIds[count - 1]}.");
         }
+
         static int FindBookingIndexById(int[] ids, int itemCount, int id)
         {
             for (int i = 0; i < itemCount; i++)
@@ -377,7 +157,7 @@ namespace Coworking
             return -1;
         }
 
-        static void SearchBookingByText()
+        static void SearchBooking()
         {
             if (count == 0)
             {
@@ -385,6 +165,19 @@ namespace Coworking
                 return;
             }
 
+            Console.WriteLine("1 — пошук за текстом");
+            Console.WriteLine("2 — пошук за ціною за годину");
+            int mode = ReadInt("Оберіть спосіб пошуку: ", 1, 2);
+            Console.WriteLine();
+
+            if (mode == 1)
+                SearchBookingByText();
+            else
+                SearchBookingByRange();
+        }
+
+        static void SearchBookingByText()
+        {
             string query = ReadText("Введіть частину назви місця або орендаря: ");
             int found = 0;
 
@@ -406,14 +199,9 @@ namespace Coworking
             else
                 Console.WriteLine($"\nЗнайдено записів: {found}.");
         }
+
         static void SearchBookingByRange()
         {
-            if (count == 0)
-            {
-                Console.WriteLine("Сховище порожнє.");
-                return;
-            }
-
             double minRate = ReadDouble("Мінімальна ціна за годину (грн): ", 0, 1000000);
             double maxRate = ReadDouble("Максимальна ціна за годину (грн): ", 0, 1000000);
 
@@ -442,6 +230,7 @@ namespace Coworking
             else
                 Console.WriteLine($"\nЗнайдено записів: {found}.");
         }
+
         static void UpdateBooking()
         {
             if (count == 0)
@@ -463,12 +252,18 @@ namespace Coworking
             if (nameInput.Length > 0)
                 workspaceNames[index] = nameInput;
 
-            Console.Write($"Код типу [{typeCodes[index]}] (1–10): ");
+            Console.Write($"Код типу [{typeCodes[index]}]: ");
             string typeInput = (Console.ReadLine() ?? "").Trim();
             if (typeInput.Length > 0)
             {
-                if (int.TryParse(typeInput, out int newType) && newType >= 1 && newType <= 10)
-                    typeCodes[index] = newType;
+                if (int.TryParse(typeInput, out int newType))
+                {
+                    int catIdx = FindCategoryIndexById(newType);
+                    if (catIdx >= 0 && catActive[catIdx])
+                        typeCodes[index] = newType;
+                    else
+                        Console.WriteLine("Некоректний або вимкнений код типу — поле залишено без змін.");
+                }
                 else
                     Console.WriteLine("Некоректний код типу — поле залишено без змін.");
             }
@@ -525,6 +320,213 @@ namespace Coworking
 
             Console.WriteLine($"Бронювання №{id} оновлено.");
         }
+
+        static void DeleteBooking()
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Сховище порожнє.");
+                return;
+            }
+
+            int id = ReadInt("Введіть номер бронювання для видалення: ", 1, int.MaxValue);
+            int index = FindBookingIndexById(bookingIds, count, id);
+            if (index == -1)
+            {
+                Console.WriteLine($"Бронювання №{id} не знайдено.");
+                return;
+            }
+
+            for (int i = index; i < count - 1; i++)
+            {
+                bookingIds[i] = bookingIds[i + 1];
+                workspaceNames[i] = workspaceNames[i + 1];
+                typeCodes[i] = typeCodes[i + 1];
+                tenants[i] = tenants[i + 1];
+                bookingDates[i] = bookingDates[i + 1];
+                hoursCounts[i] = hoursCounts[i + 1];
+                hourlyRates[i] = hourlyRates[i + 1];
+                isPaidFlags[i] = isPaidFlags[i + 1];
+            }
+
+            count--;
+            Console.WriteLine($"Бронювання №{id} видалено.");
+        }
+
+        static void ManageCategories()
+        {
+            Console.WriteLine("1 — показати довідник типів місць");
+            Console.WriteLine("2 — додати тип місця");
+            Console.WriteLine("3 — увімкнути або вимкнути тип місця");
+            int action = ReadInt("Ваш вибір: ", 1, 3);
+            Console.WriteLine();
+
+            if (action == 1)
+                ShowCategories();
+            else if (action == 2)
+                AddCategory();
+            else
+                ToggleCategory();
+        }
+
+        static int FindCategoryIndexById(int id)
+        {
+            for (int i = 0; i < catCount; i++)
+            {
+                if (catIds[i] == id)
+                    return i;
+            }
+            return -1;
+        }
+
+        static string CategoryName(int id)
+        {
+            int index = FindCategoryIndexById(id);
+            if (index >= 0)
+                return catNames[index];
+
+            return "(невідома)";
+        }
+
+        static void AddCategory()
+        {
+            if (catCount >= CatCapacity)
+            {
+                Console.WriteLine("Довідник заповнений.");
+                return;
+            }
+
+            string name = ReadText("Назва категорії: ");
+            for (int i = 0; i < catCount; i++)
+            {
+                if (catNames[i].Trim().ToLower() == name.ToLower())
+                {
+                    Console.WriteLine("Така категорія вже є у довіднику.");
+                    return;
+                }
+            }
+
+            catIds[catCount] = nextCatId;
+            catNames[catCount] = name;
+            catActive[catCount] = true;
+            catCount++;
+            nextCatId++;
+
+            Console.WriteLine($"Додано категорію №{catIds[catCount - 1]}.");
+        }
+
+        static void ShowCategories()
+        {
+            if (catCount == 0)
+            {
+                Console.WriteLine("Довідник категорій порожній.");
+                return;
+            }
+
+            Console.WriteLine($"{"Код",6}{"Назва",-25}{"Стан",12}");
+            for (int i = 0; i < catCount; i++)
+            {
+                string state = catActive[i] ? "активна" : "вимкнена";
+                Console.WriteLine($"{catIds[i],6}{catNames[i],-25}{state,12}");
+            }
+        }
+
+        static void ToggleCategory()
+        {
+            if (catCount == 0)
+            {
+                Console.WriteLine("Довідник категорій порожній.");
+                return;
+            }
+
+            ShowCategories();
+            int id = ReadInt("Введіть код категорії для зміни стану: ", 1, int.MaxValue);
+            int index = FindCategoryIndexById(id);
+            if (index == -1)
+            {
+                Console.WriteLine($"Категорію з кодом {id} не знайдено.");
+                return;
+            }
+
+            catActive[index] = !catActive[index];
+            string state = catActive[index] ? "активовано" : "вимкнено";
+            Console.WriteLine($"Категорію «{catNames[index]}» {state}.");
+        }
+
+        static int[,] BuildSummaryGrid(bool sumHours)
+        {
+            int[,] grid = new int[catCount, 12];
+            for (int k = 0; k < count; k++)
+            {
+                int row = FindCategoryIndexById(typeCodes[k]);
+                int col = bookingDates[k].Month - 1;
+                if (row >= 0 && col >= 0 && col < 12)
+                {
+                    if (sumHours)
+                        grid[row, col] += hoursCounts[k];
+                    else
+                        grid[row, col]++;
+                }
+            }
+            return grid;
+        }
+
+        static void ShowSummaryTable()
+        {
+            if (catCount == 0)
+            {
+                Console.WriteLine("Довідник категорій порожній.");
+                return;
+            }
+            if (count == 0)
+            {
+                Console.WriteLine("Немає записів бронювань для зведеної таблиці.");
+                return;
+            }
+
+            int mode = ReadInt("Режим (1 — кількість бронювань, 2 — сума годин): ", 1, 2);
+            bool sumHours = mode == 2;
+            int[,] grid = BuildSummaryGrid(sumHours);
+
+            int rows = grid.GetLength(0);
+            int cols = grid.GetLength(1);
+            int[] colTotals = new int[cols];
+            int rowTotalsSum = 0;
+            int colTotalsSum = 0;
+            int grandTotal = 0;
+
+            Console.WriteLine(sumHours ? "\nЗведена таблиця (кількість годин):" : "\nЗведена таблиця (кількість бронювань):");
+            Console.Write($"{"Категорія",-22}");
+            for (int m = 1; m <= cols; m++)
+                Console.Write($"{m,6}");
+            Console.WriteLine($"{"Разом",8}");
+
+            for (int i = 0; i < rows; i++)
+            {
+                int rowTotal = 0;
+                Console.Write($"{catNames[i],-22}");
+                for (int j = 0; j < cols; j++)
+                {
+                    int val = grid[i, j];
+                    Console.Write($"{val,6}");
+                    rowTotal += val;
+                    colTotals[j] += val;
+                }
+                Console.WriteLine($"{rowTotal,8}");
+                rowTotalsSum += rowTotal;
+                grandTotal += rowTotal;
+            }
+
+            Console.Write($"{"Разом",-22}");
+            for (int j = 0; j < cols; j++)
+            {
+                Console.Write($"{colTotals[j],6}");
+                colTotalsSum += colTotals[j];
+            }
+            Console.WriteLine($"{grandTotal,8}");
+            Console.WriteLine($"Перевірка підсумків: по рядках = {rowTotalsSum}, по стовпцях = {colTotalsSum}.");
+        }
+
         static string ReadText(string prompt)
         {
             while (true)
@@ -564,6 +566,54 @@ namespace Coworking
 
                 Console.WriteLine("Помилка: введіть «так» або «ні».");
             }
+        }
+
+        static double ReadDouble(string prompt, double min, double max)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string input = Console.ReadLine() ?? "";
+                if (!double.TryParse(input, NumberStyles.Float, CultureInfo.CurrentCulture, out double value)
+                    || double.IsNaN(value) || double.IsInfinity(value))
+                {
+                    Console.WriteLine("Помилка: введіть коректне число.");
+                    continue;
+                }
+                if (value < min || value > max)
+                {
+                    Console.WriteLine($"Помилка: число має бути в межах від {min} до {max}.");
+                    continue;
+                }
+                return value;
+            }
+        }
+
+        static int ReadInt(string prompt, int min, int max)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string input = Console.ReadLine() ?? "";
+                if (!int.TryParse(input, out int value))
+                {
+                    Console.WriteLine("Помилка: введіть ціле число.");
+                    continue;
+                }
+                if (value < min || value > max)
+                {
+                    Console.WriteLine($"Помилка: число має бути в межах від {min} до {max}.");
+                    continue;
+                }
+                return value;
+            }
+        }
+
+        static void Pause()
+        {
+            Console.WriteLine("\nНатисніть будь-яку клавішу...");
+            Console.ReadKey(true);
+            Console.Clear();
         }
     }
 }
