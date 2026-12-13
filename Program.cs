@@ -17,6 +17,13 @@ namespace Coworking
         static bool[] isPaidFlags = new bool[Capacity];
         static int count = 0;
         static int nextId = 1;
+
+        const int CatCapacity = 20;
+        static int[] catIds = new int[CatCapacity];
+        static string[] catNames = new string[CatCapacity];
+        static bool[] catActive = new bool[CatCapacity];
+        static int catCount = 0;
+        static int nextCatId = 1;
         static void Main()
         {
             Console.OutputEncoding = Encoding.UTF8;
