@@ -71,6 +71,15 @@ namespace Coworking
             Console.Write("Ваш вибір: ");
         }
 
+        static string Fit(string value, int width)
+        {
+            if (value == null) value = "";
+            if (width <= 0) return "";
+            if (value.Length <= width) return value.PadRight(width);
+            if (width == 1) return "…";
+            return value.Substring(0, width - 1) + "…";
+        }
+
         static string Normalize(string input)
         {
             if (input == null) return "";
@@ -134,12 +143,13 @@ namespace Coworking
                 return;
             }
 
-            Console.WriteLine($"{"№",4}{"Місце",-20}{"Тип",-16}{"Орендар",-20}{"Дата",12}{"Год",5}{"Ціна",10}{"Оплата",8}");
+           
+            Console.WriteLine($"{"№",4} {Fit("Місце", 20)} {Fit("Тип", 16)} {Fit("Орендар", 20)} {"Дата",10} {"Год",4} {"Ціна",9} {"Оплата",6}");
             for (int i = 0; i < count; i++)
             {
                 string paidText = isPaidFlags[i] ? "так" : "ні";
                 string typeLabel = CategoryName(typeCodes[i]);
-                Console.WriteLine($"{bookingIds[i],4}{workspaceNames[i],-20}{typeLabel,-16}{tenants[i],-20}{bookingDates[i],12:dd.MM.yyyy}{hoursCounts[i],5}{hourlyRates[i],10:F2}{paidText,8}");
+                Console.WriteLine($"{bookingIds[i],4} {Fit(workspaceNames[i], 20)} {Fit(typeLabel, 16)} {Fit(tenants[i], 20)} {bookingDates[i],10:dd.MM.yyyy} {hoursCounts[i],4} {hourlyRates[i],9:F2} {paidText,6}");
             }
             Console.WriteLine($"\nУсього записів: {count}.");
         }
@@ -240,12 +250,12 @@ namespace Coworking
             {
                 if (workspaceNames[i].Contains(query) || tenants[i].Contains(query))
                 {
-                    if (found == 0)
-                        Console.WriteLine($"{"№",4}{"Місце",-20}{"Тип",5}{"Орендар",-20}{"Дата",12}{"Год",5}{"Ціна",10}{"Оплата",8}");
+                   if (found == 0)
+                        Console.WriteLine($"{"№",4} {Fit("Місце", 20)} {Fit("Тип", 16)} {Fit("Орендар", 20)} {"Дата",10} {"Год",4} {"Ціна",9} {"Оплата",6}");
 
                     string paidText = isPaidFlags[i] ? "так" : "ні";
-                    Console.WriteLine($"{bookingIds[i],4}{workspaceNames[i],-20}{typeCodes[i],5}{tenants[i],-20}{bookingDates[i],12:dd.MM.yyyy}{hoursCounts[i],5}{hourlyRates[i],10:F2}{paidText,8}");
-                    found++;
+                    string typeLabel = CategoryName(typeCodes[i]);
+                    Console.WriteLine($"{bookingIds[i],4} {Fit(workspaceNames[i], 20)} {Fit(typeLabel, 16)} {Fit(tenants[i], 20)} {bookingDates[i],10:dd.MM.yyyy} {hoursCounts[i],4} {hourlyRates[i],9:F2} {paidText,6}");
                 }
             }
 
@@ -478,11 +488,11 @@ namespace Coworking
                 return;
             }
 
-            Console.WriteLine($"{"Код",6}{"Назва",-25}{"Стан",12}");
+            Console.WriteLine($"{"Код",6} {Fit("Назва", 25)} {Fit("Стан", 12)}");
             for (int i = 0; i < catCount; i++)
             {
                 string state = catActive[i] ? "активна" : "вимкнена";
-                Console.WriteLine($"{catIds[i],6}{catNames[i],-25}{state,12}");
+                Console.WriteLine($"{catIds[i],6} {Fit(catNames[i], 25)} {Fit(state, 12)}");
             }
         }
 
@@ -551,7 +561,7 @@ namespace Coworking
             int grandTotal = 0;
 
             Console.WriteLine(sumHours ? "\nЗведена таблиця (кількість годин):" : "\nЗведена таблиця (кількість бронювань):");
-            Console.Write($"{"Категорія",-22}");
+            Console.Write($"{Fit("Категорія", 22)}");
             for (int m = 1; m <= cols; m++)
                 Console.Write($"{m,6}");
             Console.WriteLine($"{"Разом",8}");
@@ -559,7 +569,7 @@ namespace Coworking
             for (int i = 0; i < rows; i++)
             {
                 int rowTotal = 0;
-                Console.Write($"{catNames[i],-22}");
+                Console.Write($"{Fit(catNames[i], 22)}");
                 for (int j = 0; j < cols; j++)
                 {
                     int val = grid[i, j];
@@ -572,7 +582,7 @@ namespace Coworking
                 grandTotal += rowTotal;
             }
 
-            Console.Write($"{"Разом",-22}");
+            Console.Write($"{Fit("Разом", 22)}");
             for (int j = 0; j < cols; j++)
             {
                 Console.Write($"{colTotals[j],6}");
