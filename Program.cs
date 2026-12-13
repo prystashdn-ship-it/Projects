@@ -78,6 +78,129 @@ namespace Coworking
             }
         }
 
+        static string PathTo(string fileName)
+        {
+            return Path.Combine(AppContext.BaseDirectory, fileName);
+        }
+
+        static void PrintDataPaths()
+        {
+            Console.WriteLine($"Шлях до бронювань: {PathTo("records.txt")}");
+            Console.WriteLine($"Шлях до категорій: {PathTo("categories.txt")}");
+            Console.WriteLine($"Шлях до користувачів: {PathTo("users.txt")}");
+        }
+
+        static void SaveBookings()
+        {
+            string path = PathTo("records.txt");
+            string[] lines = new string[count];
+            for (int i = 0; i < count; i++)
+            {
+                lines[i] = bookingIds[i] + ";"
+                    + workspaceNames[i] + ";"
+                    + typeCodes[i] + ";"
+                    + tenants[i] + ";"
+                    + bookingDates[i].ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) + ";"
+                    + hourlyRates[i].ToString(CultureInfo.InvariantCulture) + ";"
+                    + hoursCounts[i] + ";"
+                    + isPaidFlags[i].ToString(CultureInfo.InvariantCulture);
+            }
+
+            try
+            {
+                File.WriteAllLines(path, lines, Encoding.UTF8);
+                Console.WriteLine($"Збережено бронювань: {count}.");
+            }
+            catch (IOException ex)
+            {
+                Console.WriteLine($"Не вдалося зберегти бронювання: {ex.Message}");
+            }
+        }
+
+        static void LoadBookings()
+        {
+            string path = PathTo("records.txt");
+            if (!File.Exists(path))
+            {
+                Console.WriteLine("Файл бронювань не знайдено, починаємо з порожнього сховища.");
+                count = 0;
+                nextId = 1;
+                return;
+            }
+
+            string[] lines;
+            try
+            {
+                lines = File.ReadAllLines(path, Encoding.UTF8);
+            }
+            catch (IOException ex)
+            {
+                Console.WriteLine($"Не вдалося прочитати файл бронювань: {ex.Message}");
+                return;
+            }
+
+            count = 0;
+            int maxId = 0;
+
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (lines[i].Trim().Length == 0)
+                    continue;
+                if (count >= Capacity)
+                    break;
+
+                string[] parts = lines[i].Split(';');
+                if (parts.Length != 8)
+                    continue;
+
+                if (!int.TryParse(parts[0], out int id) || id <= 0)
+                    continue;
+
+                string name = Normalize(parts[1]);
+                if (name.Length == 0 || name.Length > 100 || !IsValidTextField(name, 2))
+                    continue;
+
+                if (!int.TryParse(parts[2], out int typeCode) || typeCode <= 0)
+                    continue;
+                if (FindCategoryIndexById(typeCode) < 0)
+                    continue;
+
+                string tenant = Normalize(parts[3]);
+                if (tenant.Length == 0 || tenant.Length > 100 || !IsValidTextField(tenant, 2))
+                    continue;
+
+                if (!DateTime.TryParseExact(parts[4], "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date))
+                    continue;
+
+                if (!double.TryParse(parts[5], NumberStyles.Float, CultureInfo.InvariantCulture, out double rate)
+                    || double.IsNaN(rate) || double.IsInfinity(rate) || rate < 0 || rate > 1000000)
+                    continue;
+
+                if (!int.TryParse(parts[6], out int hours) || hours < 1 || hours > 24)
+                    continue;
+
+                if (!bool.TryParse(parts[7], out bool paid))
+                    continue;
+
+                bookingIds[count] = id;
+                workspaceNames[count] = name;
+                typeCodes[count] = typeCode;
+                tenants[count] = tenant;
+                bookingDates[count] = date;
+                hourlyRates[count] = rate;
+                hoursCounts[count] = hours;
+                isPaidFlags[count] = paid;
+
+                if (id > maxId)
+                    maxId = id;
+
+                count++;
+            }
+
+            nextId = maxId + 1;
+            Console.WriteLine($"Завантажено бронювань: {count}.");
+        }
+
         static int Authenticate(ref bool programRunning)
         {
             while (true)
