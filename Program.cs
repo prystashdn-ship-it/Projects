@@ -40,47 +40,168 @@ namespace Coworking
         static void Main()
         {
             Console.OutputEncoding = Encoding.UTF8;
+            EnsureDefaultAdmin();
             bool running = true;
 
             while (running)
             {
-                ShowMenu();
-                string choice = Normalize(Console.ReadLine());
-                Console.WriteLine();
+                currentUserIndex = RunStartStep(ref running);
+                if (!running)
+                    break;
 
-                switch (choice)
+                if (currentUserIndex < 0)
                 {
-                    case "1": ShowAllBookings(); Pause(); break;
-                    case "2": AddBooking(); Pause(); break;
-                    case "3": SearchBooking(); Pause(); break;
-                    case "4": UpdateBooking(); Pause(); break;
-                    case "5": DeleteBooking(); Pause(); break;
-                    case "6": ShowSummaryTable(); Pause(); break;
-                    case "7": Console.WriteLine("Поки не зроблено."); Pause(); break;
-                    case "8": Console.WriteLine("Поки не зроблено."); Pause(); break;
-                    case "9": Console.WriteLine("Поки не зроблено."); Pause(); break;
-                    case "10": ManageCategories(); Pause(); break;
-                    case "0": running = false; break;
-                    default: Console.WriteLine("Немає такого пункту."); Pause(); break;
+                    Pause();
+                    continue;
+                }
+
+                bool inMenu = true;
+                while (inMenu)
+                {
+                    ShowRoleMenu();
+                    string choice = Normalize(Console.ReadLine());
+                    Console.WriteLine();
+
+                    switch (choice)
+                    {
+                        case "1": ShowAllBookings(); Pause(); break;
+                        case "2": AddBooking(); Pause(); break;
+                        case "3": SearchBooking(); Pause(); break;
+                        case "4": UpdateBooking(); Pause(); break;
+                        case "5": DeleteBooking(); Pause(); break;
+                        case "6": ShowSummaryTable(); Pause(); break;
+                        case "7": Console.WriteLine("Поки не зроблено."); Pause(); break;
+                        case "8": Console.WriteLine("Поки не зроблено."); Pause(); break;
+                        case "9": Console.WriteLine("Поки не зроблено."); Pause(); break;
+                        case "10": ManageCategories(); Pause(); break;
+                        case "11": ChangePassword(); Pause(); break;
+                        case "12": ShowCharEncodingResearch(); Pause(); break;
+                        case "13": inMenu = false; currentUserIndex = -1; break;
+                        case "0": inMenu = false; running = false; break;
+                        default: Console.WriteLine("Немає такого пункту."); Pause(); break;
+                    }
                 }
             }
         }
 
-        static void ShowMenu()
+        static void ShowStartMenu()
         {
             Console.WriteLine("=== Облік коворкінгу ===");
+            Console.WriteLine("1 — увійти");
+            Console.WriteLine("2 — реєстрація (у наступному коміті)");
+            Console.WriteLine("0 — вихід");
+            Console.Write("Ваш вибір: ");
+        }
+
+        static int RunStartStep(ref bool running)
+        {
+            ShowStartMenu();
+            string choice = Normalize(Console.ReadLine());
+            Console.WriteLine();
+
+            switch (choice)
+            {
+                case "1":
+                    return LoginUser();
+                case "2":
+                    Console.WriteLine("Реєстрація буде додана у наступному коміті.");
+                    return -1;
+                case "0":
+                    running = false;
+                    return -1;
+                default:
+                    Console.WriteLine("Немає такого пункту.");
+                    return -1;
+            }
+        }
+       
+       static void ShowRoleMenu()
+        {
+            string role = userRoles[currentUserIndex];
+            Console.WriteLine($"=== Облік коворкінгу | Користувач: {userLogins[currentUserIndex]} ({role}) ===");
             Console.WriteLine("1 — показати всі бронювання");
-            Console.WriteLine("2 — додати бронювання");
+            if (role == "адміністратор")
+            {
+                Console.WriteLine("2 — додати бронювання");
+            }
             Console.WriteLine("3 — знайти бронювання");
-            Console.WriteLine("4 — змінити бронювання");
-            Console.WriteLine("5 — видалити бронювання");
+            if (role == "адміністратор")
+            {
+                Console.WriteLine("4 — змінити бронювання");
+                Console.WriteLine("5 — видалити бронювання");
+            }
             Console.WriteLine("6 — зведена таблиця");
             Console.WriteLine("7 — зберегти у файл");
             Console.WriteLine("8 — завантажити з файлу");
             Console.WriteLine("9 — експорт у CSV");
-            Console.WriteLine("10 — довідник типів місць");
-            Console.WriteLine("0 — вихід");
+            if (role == "адміністратор")
+            {
+                Console.WriteLine("10 — довідник типів місць");
+            }
+            Console.WriteLine("11 — змінити пароль");
+            Console.WriteLine("12 — дослід кодів символів (ASCII / Unicode / UTF-8)");
+            Console.WriteLine("13 — вийти з облікового запису");
+            Console.WriteLine("0 — вихід з програми");
             Console.Write("Ваш вибір: ");
+        }
+
+        static bool IsCurrentUserAdmin()
+        {
+            return currentUserIndex >= 0 && currentUserIndex < userCount && userRoles[currentUserIndex] == "адміністратор";
+        }
+
+        static int LoginUser()
+        {
+            Console.Write("Логін: ");
+            string login = Normalize(Console.ReadLine());
+            string password = ReadPassword("Пароль: ");
+            int hash = PasswordHash(password);
+
+            for (int i = 0; i < userCount; i++)
+            {
+                if (string.Equals(userLogins[i], login, StringComparison.OrdinalIgnoreCase)
+                    && passwordHashes[i] == hash
+                    && userActive[i])
+                {
+                    return i;
+                }
+            }
+
+            Console.WriteLine("Неправильний логін або пароль.");
+            return -1;
+        }
+
+        static void ChangePassword()
+        {
+            if (currentUserIndex < 0)
+            {
+                Console.WriteLine("Необхідно увійти в систему.");
+                return;
+            }
+
+            string currentPass = ReadPassword("Поточний пароль: ");
+            if (PasswordHash(currentPass) != passwordHashes[currentUserIndex])
+            {
+                Console.WriteLine("Неправильний поточний пароль.");
+                return;
+            }
+
+            string newPass1 = ReadPassword("Новий пароль (мін. 4 символи): ");
+            if (newPass1.Length < 4)
+            {
+                Console.WriteLine("Новий пароль закороткий.");
+                return;
+            }
+
+            string newPass2 = ReadPassword("Повторіть новий пароль: ");
+            if (newPass1 != newPass2)
+            {
+                Console.WriteLine("Паролі не збігаються.");
+                return;
+            }
+
+            passwordHashes[currentUserIndex] = PasswordHash(newPass1);
+            Console.WriteLine("Пароль успішно змінено.");
         }
 
         static void EnsureDefaultAdmin()
