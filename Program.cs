@@ -33,7 +33,7 @@ namespace Coworking
             while (running)
             {
                 ShowMenu();
-                string choice = (Console.ReadLine() ?? "").Trim();
+                string choice = Normalize(Console.ReadLine());
                 Console.WriteLine();
 
                 switch (choice)
@@ -69,6 +69,61 @@ namespace Coworking
             Console.WriteLine("10 — довідник типів місць");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
+        }
+
+        static string Normalize(string input)
+        {
+            if (input == null) return "";
+            string result = input.Trim();
+            while (result.Contains("  "))
+            {
+                result = result.Replace("  ", " ");
+            }
+            return result;
+        }
+
+        static bool IsValidTextField(string value, int minLetters)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return false;
+            int letterCount = 0;
+            for (int i = 0; i < value.Length; i++)
+            {
+                char c = value[i];
+                if (char.IsLetter(c))
+                {
+                    letterCount++;
+                }
+                else if (c != ' ' && c != '-' && c != '\'')
+                {
+                    return false;
+                }
+            }
+            return letterCount >= minLetters;
+        }
+
+        static string ReadValidatedText(string prompt, int minLetters, int maxLength)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string value = Normalize(Console.ReadLine());
+                if (value.Length == 0)
+                {
+                    Console.WriteLine("Помилка: поле не може бути порожнім.");
+                    continue;
+                }
+                if (value.Length > maxLength)
+                {
+                    Console.WriteLine($"Помилка: довжина не може перевищувати {maxLength} символів.");
+                    continue;
+                }
+                if (!IsValidTextField(value, minLetters))
+                {
+                    Console.WriteLine($"Помилка: дозволені лише літери, пробіли, дефіси та апострофи (щонайменше {minLetters} літери).");
+                    continue;
+                }
+                return value;
+            }
         }
 
         static void ShowAllBookings()
@@ -124,9 +179,9 @@ namespace Coworking
                 return;
             }
 
-            string workspaceName = ReadText("Назва місця: ");
+            string workspaceName = ReadValidatedText("Назва місця: ", 2, 100);
             int typeCode = ReadActiveCategoryCode("Код типу з довідника: ");
-            string tenant = ReadText("Орендар: ");
+            string tenant = ReadValidatedText("Орендар: ", 2, 100);
             DateTime bookingDate = ReadDate("Дата (дд.мм.рррр): ");
             int hours = ReadInt("Кількість годин (1–24): ", 1, 24);
             double rate = ReadDouble("Ціна за годину (грн): ", 0, 1000000);
@@ -396,7 +451,7 @@ namespace Coworking
                 return;
             }
 
-            string name = ReadText("Назва категорії: ");
+            string name = ReadValidatedText("Назва категорії: ", 2, 50);
             for (int i = 0; i < catCount; i++)
             {
                 if (catNames[i].Trim().ToLower() == name.ToLower())
@@ -532,7 +587,7 @@ namespace Coworking
             while (true)
             {
                 Console.Write(prompt);
-                string input = (Console.ReadLine() ?? "").Trim();
+                string input = Normalize(Console.ReadLine());
                 if (input.Length > 0)
                     return input;
 
@@ -545,7 +600,7 @@ namespace Coworking
             while (true)
             {
                 Console.Write(prompt);
-                string input = (Console.ReadLine() ?? "").Trim();
+                string input = Normalize(Console.ReadLine());
                 if (DateTime.TryParseExact(input, "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date))
                     return date;
 
@@ -558,7 +613,7 @@ namespace Coworking
             while (true)
             {
                 Console.Write(prompt);
-                string answer = (Console.ReadLine() ?? "").Trim().ToLower();
+                string answer = Normalize(Console.ReadLine());
                 if (answer == "так" || answer == "т")
                     return true;
                 if (answer == "ні" || answer == "н")
