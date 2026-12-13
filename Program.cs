@@ -41,22 +41,16 @@ namespace Coworking
         {
             Console.OutputEncoding = Encoding.UTF8;
             EnsureDefaultAdmin();
-            bool running = true;
+            bool programRunning = true;
 
-            while (running)
+            while (programRunning)
             {
-                currentUserIndex = RunStartStep(ref running);
-                if (!running)
+                currentUserIndex = Authenticate(ref programRunning);
+                if (!programRunning || currentUserIndex < 0)
                     break;
 
-                if (currentUserIndex < 0)
-                {
-                    Pause();
-                    continue;
-                }
-
-                bool inMenu = true;
-                while (inMenu)
+                bool sessionRunning = true;
+                while (sessionRunning)
                 {
                     ShowRoleMenu();
                     string choice = Normalize(Console.ReadLine());
@@ -76,46 +70,55 @@ namespace Coworking
                         case "10": ManageCategories(); Pause(); break;
                         case "11": ChangePassword(); Pause(); break;
                         case "12": ShowCharEncodingResearch(); Pause(); break;
-                        case "13": inMenu = false; currentUserIndex = -1; break;
-                        case "0": inMenu = false; running = false; break;
+                        case "13": sessionRunning = false; currentUserIndex = -1; break;
+                        case "0": sessionRunning = false; programRunning = false; break;
                         default: Console.WriteLine("Немає такого пункту."); Pause(); break;
                     }
                 }
             }
         }
 
-        static void ShowStartMenu()
+        static int Authenticate(ref bool programRunning)
         {
-            Console.WriteLine("=== Облік коворкінгу ===");
-            Console.WriteLine("1 — увійти");
-            Console.WriteLine("2 — реєстрація (у наступному коміті)");
-            Console.WriteLine("0 — вихід");
-            Console.Write("Ваш вибір: ");
-        }
-
-        static int RunStartStep(ref bool running)
-        {
-            ShowStartMenu();
-            string choice = Normalize(Console.ReadLine());
-            Console.WriteLine();
-
-            switch (choice)
+            while (true)
             {
-                case "1":
-                    return LoginUser();
-                case "2":
-                    Console.WriteLine("Реєстрація буде додана у наступному коміті.");
+                Console.WriteLine("=== Облік коворкінгу — Вхід ===");
+                Console.WriteLine("1 — увійти");
+                Console.WriteLine("2 — зареєструватися");
+                Console.WriteLine("0 — вихід");
+                Console.Write("Ваш вибір: ");
+                string choice = Normalize(Console.ReadLine());
+                Console.WriteLine();
+
+                if (choice == "1")
+                {
+                    int idx = LoginUser();
+                    if (idx >= 0)
+                    {
+                        Pause();
+                        return idx;
+                    }
+                    Pause();
+                }
+                else if (choice == "2")
+                {
+                    RegisterUser();
+                    Pause();
+                }
+                else if (choice == "0")
+                {
+                    programRunning = false;
                     return -1;
-                case "0":
-                    running = false;
-                    return -1;
-                default:
+                }
+                else
+                {
                     Console.WriteLine("Немає такого пункту.");
-                    return -1;
+                    Pause();
+                }
             }
         }
-       
-       static void ShowRoleMenu()
+
+        static void ShowRoleMenu()
         {
             string role = userRoles[currentUserIndex];
             Console.WriteLine($"=== Облік коворкінгу | Користувач: {userLogins[currentUserIndex]} ({role}) ===");
@@ -148,6 +151,61 @@ namespace Coworking
         static bool IsCurrentUserAdmin()
         {
             return currentUserIndex >= 0 && currentUserIndex < userCount && userRoles[currentUserIndex] == "адміністратор";
+        }
+
+        static bool RegisterUser()
+        {
+            if (userCount >= UserCapacity)
+            {
+                Console.WriteLine("Досягнуто ліміт користувачів.");
+                return false;
+            }
+
+            string login;
+            while (true)
+            {
+                login = ReadValidatedText("Логін (без пробілів, мін. 3 символи): ", 3, 20);
+                if (login.Contains(" "))
+                {
+                    Console.WriteLine("Помилка: логін не повинен містити пробілів.");
+                    continue;
+                }
+                bool exists = false;
+                for (int i = 0; i < userCount; i++)
+                {
+                    if (string.Equals(userLogins[i], login, StringComparison.OrdinalIgnoreCase))
+                    {
+                        exists = true;
+                        break;
+                    }
+                }
+                if (exists)
+                {
+                    Console.WriteLine("Такий логін уже існує.");
+                    return false;
+                }
+                break;
+            }
+
+            string password = ReadPassword("Пароль (мін. 4 символи): ");
+            if (password.Length < 4)
+            {
+                Console.WriteLine("Пароль закороткий.");
+                return false;
+            }
+
+            string fullName = ReadValidatedText("Прізвище та ім'я: ", 2, 40);
+
+            userIds[userCount] = nextUserId++;
+            userLogins[userCount] = login;
+            passwordHashes[userCount] = PasswordHash(password);
+            userFullNames[userCount] = fullName;
+            userRoles[userCount] = "користувач";
+            userActive[userCount] = true;
+            userCount++;
+
+            Console.WriteLine($"Користувача «{login}» зареєстровано з роллю «користувач».");
+            return true;
         }
 
         static int LoginUser()
@@ -310,7 +368,7 @@ namespace Coworking
             return value.Substring(0, width - 1) + "…";
         }
 
-        static string Normalize(string input)
+        static string Normalize(string? input)
         {
             if (input == null) return "";
             string result = input.Trim();
@@ -373,7 +431,6 @@ namespace Coworking
                 return;
             }
 
-           
             Console.WriteLine($"{"№",4} {Fit("Місце", 20)} {Fit("Тип", 16)} {Fit("Орендар", 20)} {"Дата",10} {"Год",4} {"Ціна",9} {"Оплата",6}");
             for (int i = 0; i < count; i++)
             {
@@ -407,6 +464,12 @@ namespace Coworking
 
         static void AddBooking()
         {
+            if (!IsCurrentUserAdmin())
+            {
+                Console.WriteLine("Відмовлено у доступі: дія доступна лише адміністратору.");
+                return;
+            }
+
             if (count >= Capacity)
             {
                 Console.WriteLine("Сховище заповнене. Додати бронювання неможливо.");
@@ -514,7 +577,6 @@ namespace Coworking
                 Console.WriteLine($"За запитом «{query}» збігів не знайдено.");
             else
                 Console.WriteLine($"\nЗнайдено записів: {found}.");
-        
         }
 
         static void SearchBookingByRange()
@@ -534,10 +596,11 @@ namespace Coworking
                 if (hourlyRates[i] >= minRate && hourlyRates[i] <= maxRate)
                 {
                     if (found == 0)
-                        Console.WriteLine($"{"№",4}{"Місце",-20}{"Тип",5}{"Орендар",-20}{"Дата",12}{"Год",5}{"Ціна",10}{"Оплата",8}");
+                        Console.WriteLine($"{"№",4} {Fit("Місце", 20)} {Fit("Тип", 16)} {Fit("Орендар", 20)} {"Дата",10} {"Год",4} {"Ціна",9} {"Оплата",6}");
 
                     string paidText = isPaidFlags[i] ? "так" : "ні";
-                    Console.WriteLine($"{bookingIds[i],4}{workspaceNames[i],-20}{typeCodes[i],5}{tenants[i],-20}{bookingDates[i],12:dd.MM.yyyy}{hoursCounts[i],5}{hourlyRates[i],10:F2}{paidText,8}");
+                    string typeLabel = CategoryName(typeCodes[i]);
+                    Console.WriteLine($"{bookingIds[i],4} {Fit(workspaceNames[i], 20)} {Fit(typeLabel, 16)} {Fit(tenants[i], 20)} {bookingDates[i],10:dd.MM.yyyy} {hoursCounts[i],4} {hourlyRates[i],9:F2} {paidText,6}");
                     found++;
                 }
             }
@@ -550,6 +613,12 @@ namespace Coworking
 
         static void UpdateBooking()
         {
+            if (!IsCurrentUserAdmin())
+            {
+                Console.WriteLine("Відмовлено у доступі: дія доступна лише адміністратору.");
+                return;
+            }
+
             if (count == 0)
             {
                 Console.WriteLine("Сховище порожнє.");
@@ -565,12 +634,17 @@ namespace Coworking
             }
 
             Console.Write($"Назва місця [{workspaceNames[index]}]: ");
-            string nameInput = (Console.ReadLine() ?? "").Trim();
+            string nameInput = Normalize(Console.ReadLine());
             if (nameInput.Length > 0)
-                workspaceNames[index] = nameInput;
+            {
+                if (nameInput.Length <= 100 && IsValidTextField(nameInput, 2))
+                    workspaceNames[index] = nameInput;
+                else
+                    Console.WriteLine("Некоректна назва місця — поле залишено без змін.");
+            }
 
             Console.Write($"Код типу [{typeCodes[index]}]: ");
-            string typeInput = (Console.ReadLine() ?? "").Trim();
+            string typeInput = Normalize(Console.ReadLine());
             if (typeInput.Length > 0)
             {
                 if (int.TryParse(typeInput, out int newType))
@@ -586,12 +660,17 @@ namespace Coworking
             }
 
             Console.Write($"Орендар [{tenants[index]}]: ");
-            string tenantInput = (Console.ReadLine() ?? "").Trim();
+            string tenantInput = Normalize(Console.ReadLine());
             if (tenantInput.Length > 0)
-                tenants[index] = tenantInput;
+            {
+                if (tenantInput.Length <= 100 && IsValidTextField(tenantInput, 2))
+                    tenants[index] = tenantInput;
+                else
+                    Console.WriteLine("Некоректне ім'я орендаря — поле залишено без змін.");
+            }
 
             Console.Write($"Дата [{bookingDates[index]:dd.MM.yyyy}] (дд.мм.рррр): ");
-            string dateInput = (Console.ReadLine() ?? "").Trim();
+            string dateInput = Normalize(Console.ReadLine());
             if (dateInput.Length > 0)
             {
                 if (DateTime.TryParseExact(dateInput, "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime newDate))
@@ -601,7 +680,7 @@ namespace Coworking
             }
 
             Console.Write($"Кількість годин [{hoursCounts[index]}] (1–24): ");
-            string hoursInput = (Console.ReadLine() ?? "").Trim();
+            string hoursInput = Normalize(Console.ReadLine());
             if (hoursInput.Length > 0)
             {
                 if (int.TryParse(hoursInput, out int newHours) && newHours >= 1 && newHours <= 24)
@@ -611,7 +690,7 @@ namespace Coworking
             }
 
             Console.Write($"Ціна за годину [{hourlyRates[index]:F2}]: ");
-            string rateInput = (Console.ReadLine() ?? "").Trim();
+            string rateInput = Normalize(Console.ReadLine());
             if (rateInput.Length > 0)
             {
                 if (double.TryParse(rateInput, NumberStyles.Float, CultureInfo.CurrentCulture, out double newRate)
@@ -624,7 +703,7 @@ namespace Coworking
 
             string currentPaid = isPaidFlags[index] ? "так" : "ні";
             Console.Write($"Чи сплачено [{currentPaid}] (так/ні): ");
-            string paidInput = (Console.ReadLine() ?? "").Trim().ToLower();
+            string paidInput = Normalize(Console.ReadLine()).ToLower();
             if (paidInput.Length > 0)
             {
                 if (paidInput == "так" || paidInput == "т")
@@ -640,6 +719,12 @@ namespace Coworking
 
         static void DeleteBooking()
         {
+            if (!IsCurrentUserAdmin())
+            {
+                Console.WriteLine("Відмовлено у доступі: дія доступна лише адміністратору.");
+                return;
+            }
+
             if (count == 0)
             {
                 Console.WriteLine("Сховище порожнє.");
@@ -672,6 +757,12 @@ namespace Coworking
 
         static void ManageCategories()
         {
+            if (!IsCurrentUserAdmin())
+            {
+                Console.WriteLine("Відмовлено у доступі: дія доступна лише адміністратору.");
+                return;
+            }
+
             Console.WriteLine("1 — показати довідник типів місць");
             Console.WriteLine("2 — додати тип місця");
             Console.WriteLine("3 — увімкнути або вимкнути тип місця");
@@ -716,7 +807,7 @@ namespace Coworking
             string name = ReadValidatedText("Назва категорії: ", 2, 50);
             for (int i = 0; i < catCount; i++)
             {
-                if (catNames[i].Trim().ToLower() == name.ToLower())
+                if (string.Equals(Normalize(catNames[i]), name, StringComparison.OrdinalIgnoreCase))
                 {
                     Console.WriteLine("Така категорія вже є у довіднику.");
                     return;
@@ -844,19 +935,6 @@ namespace Coworking
             Console.WriteLine($"Перевірка підсумків: по рядках = {rowTotalsSum}, по стовпцях = {colTotalsSum}.");
         }
 
-        static string ReadText(string prompt)
-        {
-            while (true)
-            {
-                Console.Write(prompt);
-                string input = Normalize(Console.ReadLine());
-                if (input.Length > 0)
-                    return input;
-
-                Console.WriteLine("Помилка: поле не може бути порожнім.");
-            }
-        }
-
         static DateTime ReadDate(string prompt)
         {
             while (true)
@@ -875,7 +953,7 @@ namespace Coworking
             while (true)
             {
                 Console.Write(prompt);
-                string answer = Normalize(Console.ReadLine());
+                string answer = Normalize(Console.ReadLine()).ToLower();
                 if (answer == "так" || answer == "т")
                     return true;
                 if (answer == "ні" || answer == "н")
@@ -890,7 +968,7 @@ namespace Coworking
             while (true)
             {
                 Console.Write(prompt);
-                string input = Console.ReadLine() ?? "";
+                string input = Normalize(Console.ReadLine());
                 if (!double.TryParse(input, NumberStyles.Float, CultureInfo.CurrentCulture, out double value)
                     || double.IsNaN(value) || double.IsInfinity(value))
                 {
@@ -911,7 +989,7 @@ namespace Coworking
             while (true)
             {
                 Console.Write(prompt);
-                string input = Console.ReadLine() ?? "";
+                string input = Normalize(Console.ReadLine());
                 if (!int.TryParse(input, out int value))
                 {
                     Console.WriteLine("Помилка: введіть ціле число.");
