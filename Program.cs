@@ -584,6 +584,348 @@ namespace Coworking
                 }
             }
 
+            static bool SplitCsvLine(string line, string separator, out string[] fields)
+            {
+                fields = new string[8];
+                int fieldIndex = 0;
+                bool inQuotes = false;
+                StringBuilder current = new StringBuilder();
+
+                for (int i = 0; i < line.Length; i++)
+                {
+                    char c = line[i];
+                    if (inQuotes)
+                    {
+                        if (c == '"')
+                        {
+                            if (i + 1 < line.Length && line[i + 1] == '"')
+                            {
+                                current.Append('"');
+                                i++;
+                            }
+                            else
+                            {
+                                inQuotes = false;
+                            }
+                        }
+                        else
+                        {
+                            current.Append(c);
+                        }
+                    }
+                    else
+                    {
+                        if (c == '"')
+                        {
+                            inQuotes = true;
+                        }
+                        else if (i + separator.Length <= line.Length && line.Substring(i, separator.Length) == separator)
+                        {
+                            if (fieldIndex >= fields.Length)
+                            {
+                                fieldIndex++;
+                                i += separator.Length - 1;
+                                current.Clear();
+                                continue;
+                            }
+                            fields[fieldIndex] = current.ToString();
+                            fieldIndex++;
+                            current.Clear();
+                            i += separator.Length - 1;
+                        }
+                        else
+                        {
+                            current.Append(c);
+                        }
+                    }
+                }
+
+                if (inQuotes)
+                    return false;
+
+                if (fieldIndex >= fields.Length)
+                    return false;
+
+                fields[fieldIndex] = current.ToString();
+                fieldIndex++;
+
+                return fieldIndex == 8;
+            }
+
+            static int ResolveCategoryCodeForImport(string rawType)
+            {
+                string cleaned = Normalize(rawType);
+                if (cleaned.Length == 0)
+                    return -1;
+
+                if (int.TryParse(cleaned, out int code) && code > 0)
+                {
+                    int idx = FindCategoryIndexById(code);
+                    if (idx >= 0)
+                        return catIds[idx];
+                }
+
+                for (int i = 0; i < catCount; i++)
+                {
+                    if (string.Equals(Normalize(catNames[i]), cleaned, StringComparison.OrdinalIgnoreCase))
+                        return catIds[i];
+                }
+
+                return -1;
+            }
+
+            static void ImportBookingsCsv()
+            {
+                if (!IsCurrentUserAdmin())
+                {
+                    Console.WriteLine("Відмовлено у доступі: імпорт доступний лише адміністратору.");
+                    return;
+                }
+
+                string path = PathTo("records.csv");
+                string[] lines;
+
+                try
+                {
+                    lines = File.ReadAllLines(path, Encoding.UTF8);
+                }
+                catch (FileNotFoundException)
+                {
+                    Console.WriteLine($"Файл «{path}» не знайдено.");
+                    return;
+                }
+                catch (DirectoryNotFoundException ex)
+                {
+                    Console.WriteLine($"Каталог для файлу не знайдено: {ex.Message}");
+                    return;
+                }
+                catch (UnauthorizedAccessException ex)
+                {
+                    Console.WriteLine($"Немає прав на читання файлу: {ex.Message}");
+                    return;
+                }
+                catch (IOException ex)
+                {
+                    Console.WriteLine($"Не вдалося прочитати файл (можливо, він відкритий в Excel): {ex.Message}");
+                    return;
+                }
+
+                Console.WriteLine("1 — додати прочитане до наявних записів");
+                Console.WriteLine("2 — замінити наявні записи даними з файлу");
+                int mode = ReadInt("Оберіть режим імпорту: ", 1, 2);
+
+                int[] tempIds = new int[Capacity];
+                string[] tempNames = new string[Capacity];
+                int[] tempTypeCodes = new int[Capacity];
+                string[] tempTenants = new string[Capacity];
+                DateTime[] tempDates = new DateTime[Capacity];
+                double[] tempRates = new double[Capacity];
+                int[] tempHours = new int[Capacity];
+                bool[] tempPaid = new bool[Capacity];
+                int tempCount = 0;
+
+                int startIndex = 0;
+                if (mode == 1)
+                {
+                    for (int i = 0; i < count; i++)
+                    {
+                        tempIds[tempCount] = bookingIds[i];
+                        tempNames[tempCount] = workspaceNames[i];
+                        tempTypeCodes[tempCount] = typeCodes[i];
+                        tempTenants[tempCount] = tenants[i];
+                        tempDates[tempCount] = bookingDates[i];
+                        tempRates[tempCount] = hourlyRates[i];
+                        tempHours[tempCount] = hoursCounts[i];
+                        tempPaid[tempCount] = isPaidFlags[i];
+                        tempCount++;
+                    }
+                }
+
+                int[] rejectedLineNums = new int[lines.Length];
+                string[] rejectedReasons = new string[lines.Length];
+                int rejectedCount = 0;
+
+                int readRows = 0;
+                int acceptedRows = 0;
+                int overflowRows = 0;
+
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    string rawLine = lines[i];
+                    if (rawLine.Trim().Length == 0)
+                        continue;
+
+                    readRows++;
+                    int lineNumber = i + 1;
+
+                    if (i == startIndex)
+                    {
+                        string firstToken = rawLine.Split(new[] { CsvSeparator }, StringSplitOptions.None)[0].Trim().Trim('"');
+                        if (string.Equals(firstToken, "Номер", StringComparison.OrdinalIgnoreCase) || !int.TryParse(firstToken, out _))
+                        {
+                            startIndex = i + 1;
+                            readRows--;
+                            continue;
+                        }
+                    }
+
+                    if (!SplitCsvLine(rawLine, CsvSeparator, out string[] parts))
+                    {
+                        rejectedLineNums[rejectedCount] = lineNumber;
+                        rejectedReasons[rejectedCount] = "некоректна структура або кількість полів (очікується 8)";
+                        rejectedCount++;
+                        continue;
+                    }
+
+                    if (!int.TryParse(parts[0].Trim(), out int id) || id <= 0)
+                    {
+                        rejectedLineNums[rejectedCount] = lineNumber;
+                        rejectedReasons[rejectedCount] = $"«{parts[0]}» не є коректним номером";
+                        rejectedCount++;
+                        continue;
+                    }
+
+                    string placeName = Normalize(parts[1]);
+                    if (placeName.Length < 2 || placeName.Length > 100 || !IsValidTextField(placeName, 2))
+                    {
+                        rejectedLineNums[rejectedCount] = lineNumber;
+                        rejectedReasons[rejectedCount] = $"некоректна назва місця «{parts[1]}»";
+                        rejectedCount++;
+                        continue;
+                    }
+
+                    int resolvedTypeCode = ResolveCategoryCodeForImport(parts[2]);
+                    if (resolvedTypeCode < 0)
+                    {
+                        rejectedLineNums[rejectedCount] = lineNumber;
+                        rejectedReasons[rejectedCount] = $"невідомий тип місця «{parts[2]}»";
+                        rejectedCount++;
+                        continue;
+                    }
+
+                    string tenant = Normalize(parts[3]);
+                    if (tenant.Length < 2 || tenant.Length > 100 || !IsValidTextField(tenant, 2))
+                    {
+                        rejectedLineNums[rejectedCount] = lineNumber;
+                        rejectedReasons[rejectedCount] = $"некоректне ім'я орендаря «{parts[3]}»";
+                        rejectedCount++;
+                        continue;
+                    }
+
+                    if (!DateTime.TryParseExact(parts[4].Trim(), "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date))
+                    {
+                        rejectedLineNums[rejectedCount] = lineNumber;
+                        rejectedReasons[rejectedCount] = $"дата «{parts[4].Trim()}» некоректна";
+                        rejectedCount++;
+                        continue;
+                    }
+
+                    if (!double.TryParse(parts[5].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double rate)
+                        || double.IsNaN(rate) || double.IsInfinity(rate) || rate < 0 || rate > 1000000)
+                    {
+                        rejectedLineNums[rejectedCount] = lineNumber;
+                        rejectedReasons[rejectedCount] = $"ціна «{parts[5].Trim()}» не є коректним числом";
+                        rejectedCount++;
+                        continue;
+                    }
+
+                    if (!int.TryParse(parts[6].Trim(), out int hours) || hours < 1 || hours > 24)
+                    {
+                        rejectedLineNums[rejectedCount] = lineNumber;
+                        rejectedReasons[rejectedCount] = $"кількість годин «{parts[6].Trim()}» поза межами 1–24";
+                        rejectedCount++;
+                        continue;
+                    }
+
+                    string paidRaw = Normalize(parts[7]).ToLower();
+                    bool paid;
+                    if (paidRaw == "true" || paidRaw == "так" || paidRaw == "т" || paidRaw == "1")
+                        paid = true;
+                    else if (paidRaw == "false" || paidRaw == "ні" || paidRaw == "н" || paidRaw == "0")
+                        paid = false;
+                    else
+                    {
+                        rejectedLineNums[rejectedCount] = lineNumber;
+                        rejectedReasons[rejectedCount] = $"ознака оплати «{parts[7]}» некоректна";
+                        rejectedCount++;
+                        continue;
+                    }
+
+                    if (tempCount >= Capacity)
+                    {
+                        overflowRows++;
+                        continue;
+                    }
+
+                    bool duplicateId = false;
+                    for (int k = 0; k < tempCount; k++)
+                    {
+                        if (tempIds[k] == id)
+                        {
+                            duplicateId = true;
+                            break;
+                        }
+                    }
+                    int assignedId = duplicateId ? (GetMaxBookingId(tempIds, tempCount) + 1) : id;
+
+                    tempIds[tempCount] = assignedId;
+                    tempNames[tempCount] = placeName;
+                    tempTypeCodes[tempCount] = resolvedTypeCode;
+                    tempTenants[tempCount] = tenant;
+                    tempDates[tempCount] = date;
+                    tempRates[tempCount] = rate;
+                    tempHours[tempCount] = hours;
+                    tempPaid[tempCount] = paid;
+                    tempCount++;
+                    acceptedRows++;
+                }
+
+                if (acceptedRows > 0 || mode == 2)
+                {
+                    count = 0;
+                    int maxId = 0;
+                    for (int i = 0; i < tempCount; i++)
+                    {
+                        bookingIds[i] = tempIds[i];
+                        workspaceNames[i] = tempNames[i];
+                        typeCodes[i] = tempTypeCodes[i];
+                        tenants[i] = tempTenants[i];
+                        bookingDates[i] = tempDates[i];
+                        hourlyRates[i] = tempRates[i];
+                        hoursCounts[i] = tempHours[i];
+                        isPaidFlags[i] = tempPaid[i];
+                        if (bookingIds[i] > maxId)
+                            maxId = bookingIds[i];
+                        count++;
+                    }
+                    nextId = maxId + 1;
+                    hasUnsavedChanges = true;
+                }
+
+                Console.WriteLine($"\nПрочитано рядків: {readRows}");
+                Console.WriteLine($"Прийнято: {acceptedRows}");
+                Console.WriteLine($"Відкинуто: {rejectedCount}");
+                for (int r = 0; r < rejectedCount; r++)
+                {
+                    Console.WriteLine($"  рядок {rejectedLineNums[r]}: {rejectedReasons[r]}");
+                }
+                if (overflowRows > 0)
+                {
+                    Console.WriteLine($"Поза межами сховища (місткість {Capacity}) залишилося рядків: {overflowRows}");
+                }
+            }
+
+            static int GetMaxBookingId(int[] ids, int itemCount)
+            {
+                int max = 0;
+                for (int i = 0; i < itemCount; i++)
+                {
+                    if (ids[i] > max)
+                        max = ids[i];
+                }
+                return max;
+            }
+
             static bool IsCurrentUserAdmin()
             {
                 return currentUserIndex >= 0 && currentUserIndex < userCount && userRoles[currentUserIndex] == "адміністратор";
