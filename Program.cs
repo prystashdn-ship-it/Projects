@@ -530,6 +530,60 @@ namespace Coworking
                     ImportBookingsCsv();
             }
 
+            const string CsvSeparator = ";";
+
+            static string EscapeCsv(string value)
+            {
+                if (value == null) return "";
+                bool needsQuotes = value.Contains(CsvSeparator)
+                    || value.Contains("\"")
+                    || value.Contains("\n")
+                    || value.Contains("\r");
+                if (!needsQuotes) return value;
+                return "\"" + value.Replace("\"", "\"\"") + "\"";
+            }
+
+            static void ExportBookingsCsv()
+            {
+                string path = PathTo("records.csv");
+                string[] lines = new string[count + 1];
+                lines[0] = string.Join(CsvSeparator,
+                    "Номер", "Місце", "Тип", "Орендар", "Дата", "ЦінаЗаГодину", "Години", "Оплачено");
+
+                for (int i = 0; i < count; i++)
+                {
+                    string typeLabel = CategoryName(typeCodes[i]);
+                    lines[i + 1] = string.Join(CsvSeparator,
+                        bookingIds[i].ToString(CultureInfo.InvariantCulture),
+                        EscapeCsv(workspaceNames[i]),
+                        EscapeCsv(typeLabel),
+                        EscapeCsv(tenants[i]),
+                        bookingDates[i].ToString("dd.MM.yyyy", CultureInfo.InvariantCulture),
+                        hourlyRates[i].ToString("F2", CultureInfo.InvariantCulture),
+                        hoursCounts[i].ToString(CultureInfo.InvariantCulture),
+                        isPaidFlags[i].ToString(CultureInfo.InvariantCulture));
+                }
+
+                try
+                {
+                    File.WriteAllLines(path, lines, Encoding.UTF8);
+                    Console.WriteLine($"Експортовано записів: {count}.");
+                    Console.WriteLine($"Файл: {path}");
+                }
+                catch (DirectoryNotFoundException ex)
+                {
+                    Console.WriteLine($"Не знайдено каталог для файлу: {ex.Message}");
+                }
+                catch (UnauthorizedAccessException ex)
+                {
+                    Console.WriteLine($"Немає прав доступу до файлу: {ex.Message}");
+                }
+                catch (IOException ex)
+                {
+                    Console.WriteLine($"Помилка запису файлу (можливо, файл відкритий в Excel): {ex.Message}");
+                }
+            }
+
             static bool IsCurrentUserAdmin()
             {
                 return currentUserIndex >= 0 && currentUserIndex < userCount && userRoles[currentUserIndex] == "адміністратор";
